@@ -45,6 +45,7 @@ let catSel = 'Tümü', lvlSel = 0, query = '';
 const CAT_ORDER = ['Raf & Depolama', 'Salon', 'Mutfak', 'Yatak Odası', 'Çocuk Odası', 'Çalışma Odası', 'Antre', 'Banyo & Çamaşır', 'Oturma', 'Bahçe & Balkon', 'Atölye'];
 const thumbCache = new Map();
 function defParams(p) { const o = {}; p.params.forEach(q => o[q.id] = q.def); return o; }
+const favs = () => store.get('favs', []);
 const badge = n => `<span class="lv lv${n}">${LEVEL[n]}</span>`;
 const norm = t => t.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
 function thumb(p) {
@@ -61,16 +62,16 @@ function home() {
     <div class="hero"><h2>Ne yapmak istersin?</h2><p>Bir proje seç, ölçülerini kendine göre ayarla; kesim listesi, levha şeması ve montaj adımları otomatik hazırlanır.</p></div>
     <div class="search"><input type="search" id="q" placeholder="Proje ara: raf, masa, çekmece…" value="${esc(query)}"></div>
     <div class="chips" id="cats">${cats.map(c => `<button class="chip ${c === catSel ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-    <div class="chips lvls" id="lvls">${[[0, 'Tüm zorluklar'], [1, 'Kolay'], [2, 'Orta'], [3, 'Zor'], [9, '★ Özel tasarımlar']].map(([n, l]) => `<button class="chip ${n ? 'lvc' + n : ''} ${n === lvlSel ? 'on' : ''}" data-l="${n}">${l}</button>`).join('')}</div>
+    <div class="chips lvls" id="lvls">${[[0, 'Tüm zorluklar'], [1, 'Kolay'], [2, 'Orta'], [3, 'Zor'], [9, '★ Özel tasarımlar'], [8, '♥ Favorilerim']].map(([n, l]) => `<button class="chip ${n ? 'lvc' + n : ''} ${n === lvlSel ? 'on' : ''}" data-l="${n}">${l}</button>`).join('')}</div>
     <div class="count" id="cnt"></div><div class="grid" id="grid"></div>`;
   const grid = () => {
     const qn = norm(query.trim());
-    const list = PROJECTS.filter(p => (catSel === 'Tümü' || p.cat === catSel) && (!lvlSel || (lvlSel === 9 ? p.src === 'ozel' : p.level === lvlSel))
+    const list = PROJECTS.filter(p => (catSel === 'Tümü' || p.cat === catSel) && (!lvlSel || (lvlSel === 9 ? p.src === 'ozel' : lvlSel === 8 ? favs().includes(p.id) : p.level === lvlSel))
       && (!qn || norm(p.name + ' ' + p.cat + ' ' + p.desc).includes(qn)));
     $('#cnt').textContent = list.length + ' proje';
     $('#grid').innerHTML = list.length ? list.map(p => `<a class="pcard" href="#/p/${p.id}"><div class="th">${badge(p.level)}${p.src === 'ozel' ? '<span class="ozel">Özel</span>' : ''}${thumb(p)}</div>
         <div class="bd"><b>${esc(p.name)}</b><small>${esc(p.cat)} · ${p.time}</small></div></a>`).join('')
-      : '<div class="empty">Bu filtreye uyan proje yok.</div>';
+      : `<div class="empty">${lvlSel === 8 ? 'Henüz favori yok. Proje sayfasındaki ♡ ile ekleyebilirsin.' : 'Bu filtreye uyan proje yok.'}</div>`;
   };
   view.querySelectorAll('#cats .chip').forEach(b => b.onclick = () => {
     catSel = b.dataset.c;
@@ -135,7 +136,7 @@ function tabGenel(t) {
   const p = cur.p;
   cur.yaw = -35; cur.pitch = 28; cur.lastStep = 0;
   t.innerHTML = `${viewer3D('v1', { dims: true })}
-    <div class="meta"><span>${badge(p.level)}</span>${p.src === 'ozel' ? '<span class="ozel2">★ Kendin Yap özel tasarımı</span>' : ''}<span>⏱ ${p.time}</span><span>${esc(p.cat)}</span></div>
+    <div class="meta"><button class="fav ${favs().includes(p.id) ? 'on' : ''}" id="favBtn">${favs().includes(p.id) ? '♥ Favoride' : '♡ Favorilere ekle'}</button><span>${badge(p.level)}</span>${p.src === 'ozel' ? '<span class="ozel2">★ Kendin Yap özel tasarımı</span>' : ''}<span>⏱ ${p.time}</span><span>${esc(p.cat)}</span></div>
     <p style="margin:0 0 12px">${esc(p.desc)}</p>
     <div id="warns"></div>
     <div class="card"><h3>Ölçüleri ayarla</h3>${p.params.map(q => q.type === 'bool'
@@ -164,6 +165,13 @@ function tabGenel(t) {
   t.querySelectorAll('input[type=range]').forEach(i => i.oninput = () => apply(i.dataset.p, +i.value, 'r'));
   t.querySelectorAll('input[data-n]').forEach(i => i.onchange = () => { const q = p.params.find(x => x.id === i.dataset.n); const v = parseFloat(String(i.value).replace(',', '.')) || 0; apply(i.dataset.n, q.unit ? v : v * 10); });
   t.querySelectorAll('.toggle').forEach(i => i.onchange = () => apply(i.dataset.p, i.checked));
+  $('#favBtn').onclick = e => {
+    const f = favs(), i = f.indexOf(p.id);
+    if (i < 0) f.push(p.id); else f.splice(i, 1);
+    store.set('favs', f);
+    const on = i < 0; e.target.classList.toggle('on', on); e.target.textContent = on ? '♥ Favoride' : '♡ Favorilere ekle';
+    toast(on ? 'Favorilere eklendi' : 'Favorilerden çıkarıldı');
+  };
   $('#resetP').onclick = () => { cur.params = defParams(p); store.del('params.' + p.id); recompute(); tabGenel(t); };
   $('#goCut').onclick = () => { cur.tab = 'kesim'; showTab(); window.scrollTo(0, 0); };
   $('#goAsm').onclick = () => { cur.tab = 'montaj'; showTab(); window.scrollTo(0, 0); };
@@ -182,7 +190,17 @@ function tabMalzeme(t) {
   const { c, plan, p } = cur;
   const bm = bandMeters(c.groups);
   const hw = hardware(c.steps);
-  t.innerHTML = `<div class="card"><h3>Alışveriş listesi</h3><ul class="list">
+  const pr = getSettings().prices || {};
+  const costLines = [];
+  plan.forEach(pl => { const u = +pr[pl.m.id] || 0; const q = pl.kind === 'sheet' ? pl.nest.sheets.length : pl.nest.bars.length; if (u) costLines.push([pl.m.short + ' × ' + q, u * q]); });
+  if (bm && +pr.band) costLines.push(['Kenar bandı × ' + bm + ' m', bm * pr.band]);
+  if (+pr.hw) costLines.push(['Hırdavat (vida, menteşe vb.) götürü', +pr.hw]);
+  const total = costLines.reduce((a, x) => a + x[1], 0);
+  const tl = v => v.toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' ₺';
+  const costHtml = costLines.length
+    ? `<div class="card"><h3>Tahmini malzeme maliyeti</h3><ul class="list">${costLines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${tl(v)}</b></li>`).join('')}<li><span><b>Toplam</b></span><b style="color:var(--wood-d);font-size:16px">${tl(total)}</b></li></ul><p class="sub2" style="margin:8px 0 0">Fiyatlar Ayarlar'da girdiğin birim fiyatlardan hesaplanır.</p></div>`
+    : `<div class="card"><h3>Tahmini maliyet</h3><p class="sub2" style="margin:0">Ayarlar → Malzeme fiyatları bölümüne levha/boy fiyatlarını girersen projenin malzeme maliyeti burada hesaplanır.</p><button class="btn ghost block" style="margin-top:10px" onclick="location.hash='#/ayarlar'">Fiyatları gir</button></div>`;
+  t.innerHTML = costHtml + `<div class="card"><h3>Alışveriş listesi</h3><ul class="list">
     ${plan.map(pl => pl.kind === 'sheet'
       ? `<li><span>${esc(pl.m.name)}<br><span class="sub2">${fmt(pl.m.sw)}×${fmt(pl.m.sh)} cm levha</span></span><b>${pl.nest.sheets.length} levha</b></li>`
       : `<li><span>${esc(pl.m.name)}<br><span class="sub2">${fmt(pl.m.len)} cm boy</span></span><b>${pl.nest.bars.length} boy</b></li>`).join('')}
@@ -341,6 +359,10 @@ function settingsPage() {
       ? `<div class="setrow"><span>${esc(m.name)}</span><span class="two"><input type="number" data-k="${k}" data-f="sw" inputmode="decimal" value="${fmt(m.sw)}">×<input type="number" data-k="${k}" data-f="sh" inputmode="decimal" value="${fmt(m.sh)}"></span></div>`
       : `<div class="setrow"><span>${esc(m.name)} boyu</span><input type="number" data-k="${k}" data-f="len" inputmode="decimal" value="${fmt(m.len)}"></div>`; }).join('')}
     </div>
+    <div class="card"><h3>Malzeme fiyatları (₺)</h3><p class="sub2" style="margin:0 0 6px">Boş bırakılanlar maliyete katılmaz.</p>
+    ${Object.keys(MATS).map(k => `<div class="setrow"><span>${esc(MATS[k].name)}<br><span class="sub2">${MATS[k].type === 'sheet' ? 'levha fiyatı' : 'boy fiyatı'}</span></span><input inputmode="decimal" data-pr="${k}" value="${(s.prices || {})[k] || ''}" placeholder="₺"></div>`).join('')}
+    <div class="setrow"><span>PVC kenar bandı<br><span class="sub2">metre fiyatı</span></span><input inputmode="decimal" data-pr="band" value="${(s.prices || {}).band || ''}" placeholder="₺"></div>
+    <div class="setrow"><span>Hırdavat götürü<br><span class="sub2">proje başına vida, menteşe vb.</span></span><input inputmode="decimal" data-pr="hw" value="${(s.prices || {}).hw || ''}" placeholder="₺"></div></div>
     <div class="card"><h3>Uygulama güncellemesi</h3>
     <div class="setrow"><span>Yüklü sürüm</span><b id="verInfo">${verText()}</b></div>
     <button class="btn block" id="chkUpd" style="margin-top:10px">Güncellemeleri denetle</button></div>
@@ -351,6 +373,7 @@ function settingsPage() {
     else toast('Güncelleme yalnızca telefondaki uygulamada çalışır');
   };
   const save = () => saveSettings(s);
+  view.querySelectorAll('[data-pr]').forEach(i => i.onchange = () => { s.prices = s.prices || {}; const v = num(i.value); if (v > 0) s.prices[i.dataset.pr] = v; else delete s.prices[i.dataset.pr]; save(); toast('Kaydedildi'); });
   $('#kerf').onchange = e => { s.kerf = Math.max(0, num(e.target.value) * 10); save(); toast('Kaydedildi'); };
   $('#trim').onchange = e => { s.trim = Math.max(0, num(e.target.value) * 10); save(); toast('Kaydedildi'); };
   view.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { s.sizes[i.dataset.k] = s.sizes[i.dataset.k] || {}; s.sizes[i.dataset.k][i.dataset.f] = Math.max(100, num(i.value) * 10); save(); toast('Kaydedildi'); });

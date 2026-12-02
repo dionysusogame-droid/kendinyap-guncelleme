@@ -132,3 +132,6 @@ body.sub #updBanner { bottom: 12px; }
 .pcard .ozel { position: absolute; top: 8px; right: 8px; z-index: 1; font-size: 11px; font-weight: 700; background: #2f2418; color: #f2c48e; padding: 3px 8px; border-radius: 10px; }
 .ozel2 { color: var(--wood-d); font-weight: 600; }
 .chip.lvc9.on { background: #2f2418; }
+.fav { border: 1px solid var(--wood); background: #fff; color: var(--wood-d); border-radius: 16px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+.fav.on { background: var(--wood); color: #fff; }
+.chip.lvc8.on { background: #b23b5e; border-color: #b23b5e; }

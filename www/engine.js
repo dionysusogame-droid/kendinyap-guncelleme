@@ -213,6 +213,11 @@ function render3D(parts, o) {
     if (cur && o.explode && p.ex) off = p.ex;
     const b = { p, i, cur, done: o.step && p.step < o.step, min: [x + off[0], y + off[1], z + off[2]], max: [x + dx + off[0], y + dy + off[1], z + dz + off[2]], off };
     b.rf = rotFn(p, off); b.rn = rotNorm(p);
+    if (b.rf) {
+      const dims = [dx, dy, dz], ti = dims.indexOf(Math.min(...dims)), ax = [0, 0, 0]; ax[ti] = 1;
+      b.pn = b.rn(ax); b.thin = dims[ti];
+      b.pc = b.rf([x + dx / 2 + off[0], y + dy / 2 + off[1], z + dz / 2 + off[2]]);
+    }
     if (b.rf) { const cs = partCorners(p, off); b.bmin = b.min; b.bmax = b.max; b.min = [0, 1, 2].map(k => Math.min(...cs.map(q => q[k]))); b.max = [0, 1, 2].map(k => Math.max(...cs.map(q => q[k]))); }
     vis.push(b);
   });
@@ -278,6 +283,14 @@ function render3D(parts, o) {
       if (Math.abs(g[k]) < 1e-6) continue;
       if (a.max[k] <= b.min[k] + eps) aBehind = g[k] < 0;
       else if (b.max[k] <= a.min[k] + eps) aBehind = g[k] > 0;
+    }
+    if (aBehind === null && (a.rf || b.rf)) {
+      // eğik ince parça: diğer parçanın merkezi düzlemin kamera tarafındaysa o öndedir
+      const r = a.rf && b.rf ? (a.thin <= b.thin ? a : b) : (a.rf ? a : b), o2 = r === a ? b : a;
+      const oc = [(o2.min[0] + o2.max[0]) / 2, (o2.min[1] + o2.max[1]) / 2, (o2.min[2] + o2.max[2]) / 2];
+      const d = r.pn[0] * (oc[0] - r.pc[0]) + r.pn[1] * (oc[1] - r.pc[1]) + r.pn[2] * (oc[2] - r.pc[2]);
+      const cam = -(r.pn[0] * g[0] + r.pn[1] * g[1] + r.pn[2] * g[2]);
+      if (Math.abs(d) > 1e-6 && Math.abs(cam) > 1e-6) { const otherFront = (d > 0) === (cam > 0); aBehind = r === a ? otherFront : !otherFront; }
     }
     if (aBehind === null) aBehind = a.depth > b.depth;
     if (aBehind) { before[i].push(j); indeg[j]++; } else { before[j].push(i); indeg[i]++; }
