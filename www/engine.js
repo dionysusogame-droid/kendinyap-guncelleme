@@ -5,12 +5,14 @@
 'use strict';
 
 const MATS = {
-  sunta18: { name: 'Suntalam / MDF-Lam 18 mm', short: 'Suntalam 18', type: 'sheet', t: 18, sw: 2800, sh: 2100, color: '#e2c79b' },
+  sunta18: { name: 'MDF-Lam 18 mm', short: 'MDF-Lam 18', type: 'sheet', t: 18, sw: 2800, sh: 2100, color: '#e2c79b' },
   kontra18: { name: 'Kontrplak 18 mm', short: 'Kontrplak 18', type: 'sheet', t: 18, sw: 2440, sh: 1220, color: '#d9b77e' },
   arkalik3: { name: 'Arkalık / Duralit 3 mm', short: 'Arkalık 3', type: 'sheet', t: 3, sw: 2800, sh: 2100, color: '#b79a76' },
   cam20x95: { name: 'Çam tahta 20×95', short: 'Tahta 20×95', type: 'lumber', a: 20, b: 95, len: 3000, color: '#e8c48a' },
   cam20x45: { name: 'Çam çıta 20×45', short: 'Çıta 20×45', type: 'lumber', a: 20, b: 45, len: 3000, color: '#edcf9c' },
   cam45x45: { name: 'Çam kadron 45×45', short: 'Kadron 45×45', type: 'lumber', a: 45, b: 45, len: 3000, color: '#dcb173' },
+  cam20x140: { name: 'Çam tahta 20×140', short: 'Tahta 20×140', type: 'lumber', a: 20, b: 140, len: 3000, color: '#e6c287' },
+  cam70x70: { name: 'Çam kadron 70×70', short: 'Kadron 70×70', type: 'lumber', a: 70, b: 70, len: 3000, color: '#d8ab6c' },
   cam45x95: { name: 'Çam kalas 45×95', short: 'Kalas 45×95', type: 'lumber', a: 45, b: 95, len: 3000, color: '#d4a868' },
 };
 

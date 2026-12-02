@@ -1,8 +1,8 @@
 {
-  "web": 4,
+  "web": 5,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "\u00d6l\u00e7\u00fcler cm, kategori \u015feridi d\u00fczeltmesi",
-  "files": ["app.js", "engine.js", "index.html", "projects.js", "style.css", "version.txt"]
+  "notes": "30 proje, zorluk filtresi, arama, MDF-Lam",
+  "files": ["app.js", "engine.js", "index.html", "projects.js", "projects2.js", "style.css", "version.txt"]
 }

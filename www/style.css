@@ -118,3 +118,14 @@ body.sub #updBanner { bottom: 12px; }
 .pcard .th svg { pointer-events: none; }
 .view3d .rot.left { left: 8px; right: auto; bottom: auto; top: 8px; flex-direction: column; }
 .view3d .rot.left .rbtn { width: 34px; height: 34px; font-size: 14px; }
+.search { padding: 10px 16px 0; }
+.search input { width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; background: #fff; }
+.chips.lvls { padding-top: 0; }
+.chip.lvc1.on { background: #3f8a4b; border-color: #3f8a4b; }
+.chip.lvc2.on { background: #c8873a; border-color: #c8873a; }
+.chip.lvc3.on { background: #b23b2e; border-color: #b23b2e; }
+.count { padding: 0 16px; color: var(--mute); font-size: 12.5px; }
+.pcard .th { position: relative; }
+.lv { display: inline-block; font-size: 11.5px; font-weight: 700; color: #fff; padding: 3px 9px; border-radius: 10px; }
+.pcard .lv { position: absolute; top: 8px; left: 8px; z-index: 1; }
+.lv1 { background: #3f8a4b; } .lv2 { background: #c8873a; } .lv3 { background: #b23b2e; }

@@ -41,26 +41,49 @@ window.appBack = function () {
 };
 
 /* ---------- ana sayfa ---------- */
-let catSel = 'Tümü';
+let catSel = 'Tümü', lvlSel = 0, query = '';
+const CAT_ORDER = ['Raf & Depolama', 'Salon', 'Mutfak', 'Yatak Odası', 'Çocuk Odası', 'Çalışma Odası', 'Antre', 'Banyo & Çamaşır', 'Oturma', 'Bahçe & Balkon', 'Atölye'];
+const thumbCache = new Map();
 function defParams(p) { const o = {}; p.params.forEach(q => o[q.id] = q.def); return o; }
+const badge = n => `<span class="lv lv${n}">${LEVEL[n]}</span>`;
+const norm = t => t.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
+function thumb(p) {
+  const prm = Object.assign(defParams(p), store.get('params.' + p.id, {}));
+  const k = p.id + JSON.stringify(prm);
+  if (!thumbCache.has(k)) thumbCache.set(k, render3D(compile(p, prm).parts, { w: 240, h: 180, pad: 14 }));
+  return thumbCache.get(k);
+}
 function home() {
   $('#title').textContent = 'Kendin Yap';
-  const cats = ['Tümü', ...new Set(PROJECTS.map(p => p.cat))];
-  const list = PROJECTS.filter(p => catSel === 'Tümü' || p.cat === catSel);
+  const present = new Set(PROJECTS.map(p => p.cat));
+  const cats = ['Tümü', ...CAT_ORDER.filter(c => present.has(c)), ...[...present].filter(c => !CAT_ORDER.includes(c))];
   view.innerHTML = `
     <div class="hero"><h2>Ne yapmak istersin?</h2><p>Bir proje seç, ölçülerini kendine göre ayarla; kesim listesi, levha şeması ve montaj adımları otomatik hazırlanır.</p></div>
-    <div class="chips">${cats.map(c => `<button class="chip ${c === catSel ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-    <div class="grid">${list.map(p => {
-      const c = compile(p, Object.assign(defParams(p), store.get('params.' + p.id, {})));
-      return `<a class="pcard" href="#/p/${p.id}"><div class="th">${render3D(c.parts, { w: 240, h: 180, pad: 14 })}</div>
-        <div class="bd"><b>${esc(p.name)}</b><small>${stars(p.level)} ${LEVEL[p.level]} · ${p.time}</small></div></a>`;
-    }).join('')}</div>`;
-  view.querySelectorAll('.chip').forEach(b => b.onclick = () => {
-    const bar = view.querySelector('.chips'), x = bar.scrollLeft;
-    catSel = b.dataset.c; home();
-    const nb = view.querySelector('.chips'); nb.scrollLeft = x;
-    const on = nb.querySelector('.chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    <div class="search"><input type="search" id="q" placeholder="Proje ara: raf, masa, çekmece…" value="${esc(query)}"></div>
+    <div class="chips" id="cats">${cats.map(c => `<button class="chip ${c === catSel ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="chips lvls" id="lvls">${[[0, 'Tüm zorluklar'], [1, 'Kolay'], [2, 'Orta'], [3, 'Zor']].map(([n, l]) => `<button class="chip ${n ? 'lvc' + n : ''} ${n === lvlSel ? 'on' : ''}" data-l="${n}">${l}</button>`).join('')}</div>
+    <div class="count" id="cnt"></div><div class="grid" id="grid"></div>`;
+  const grid = () => {
+    const qn = norm(query.trim());
+    const list = PROJECTS.filter(p => (catSel === 'Tümü' || p.cat === catSel) && (!lvlSel || p.level === lvlSel)
+      && (!qn || norm(p.name + ' ' + p.cat + ' ' + p.desc).includes(qn)));
+    $('#cnt').textContent = list.length + ' proje';
+    $('#grid').innerHTML = list.length ? list.map(p => `<a class="pcard" href="#/p/${p.id}"><div class="th">${badge(p.level)}${thumb(p)}</div>
+        <div class="bd"><b>${esc(p.name)}</b><small>${esc(p.cat)} · ${p.time}</small></div></a>`).join('')
+      : '<div class="empty">Bu filtreye uyan proje yok.</div>';
+  };
+  view.querySelectorAll('#cats .chip').forEach(b => b.onclick = () => {
+    catSel = b.dataset.c;
+    view.querySelectorAll('#cats .chip').forEach(x => x.classList.toggle('on', x === b));
+    grid();
   });
+  view.querySelectorAll('#lvls .chip').forEach(b => b.onclick = () => {
+    lvlSel = +b.dataset.l;
+    view.querySelectorAll('#lvls .chip').forEach(x => x.classList.toggle('on', x === b));
+    grid();
+  });
+  $('#q').oninput = e => { query = e.target.value; grid(); };
+  grid();
 }
 
 /* ---------- proje sayfası ---------- */
@@ -110,8 +133,9 @@ function bindViewer(id, optsFn) {
 
 function tabGenel(t) {
   const p = cur.p;
+  cur.yaw = -35; cur.pitch = 28; cur.lastStep = 0;
   t.innerHTML = `${viewer3D('v1', { dims: true })}
-    <div class="meta"><span>${stars(p.level)} ${LEVEL[p.level]}</span><span>⏱ ${p.time}</span><span>${esc(p.cat)}</span></div>
+    <div class="meta"><span>${badge(p.level)}</span><span>⏱ ${p.time}</span><span>${esc(p.cat)}</span></div>
     <p style="margin:0 0 12px">${esc(p.desc)}</p>
     <div id="warns"></div>
     <div class="card"><h3>Ölçüleri ayarla</h3>${p.params.map(q => q.type === 'bool'
