@@ -61,14 +61,14 @@ function home() {
     <div class="hero"><h2>Ne yapmak istersin?</h2><p>Bir proje seç, ölçülerini kendine göre ayarla; kesim listesi, levha şeması ve montaj adımları otomatik hazırlanır.</p></div>
     <div class="search"><input type="search" id="q" placeholder="Proje ara: raf, masa, çekmece…" value="${esc(query)}"></div>
     <div class="chips" id="cats">${cats.map(c => `<button class="chip ${c === catSel ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-    <div class="chips lvls" id="lvls">${[[0, 'Tüm zorluklar'], [1, 'Kolay'], [2, 'Orta'], [3, 'Zor']].map(([n, l]) => `<button class="chip ${n ? 'lvc' + n : ''} ${n === lvlSel ? 'on' : ''}" data-l="${n}">${l}</button>`).join('')}</div>
+    <div class="chips lvls" id="lvls">${[[0, 'Tüm zorluklar'], [1, 'Kolay'], [2, 'Orta'], [3, 'Zor'], [9, '★ Özel tasarımlar']].map(([n, l]) => `<button class="chip ${n ? 'lvc' + n : ''} ${n === lvlSel ? 'on' : ''}" data-l="${n}">${l}</button>`).join('')}</div>
     <div class="count" id="cnt"></div><div class="grid" id="grid"></div>`;
   const grid = () => {
     const qn = norm(query.trim());
-    const list = PROJECTS.filter(p => (catSel === 'Tümü' || p.cat === catSel) && (!lvlSel || p.level === lvlSel)
+    const list = PROJECTS.filter(p => (catSel === 'Tümü' || p.cat === catSel) && (!lvlSel || (lvlSel === 9 ? p.src === 'ozel' : p.level === lvlSel))
       && (!qn || norm(p.name + ' ' + p.cat + ' ' + p.desc).includes(qn)));
     $('#cnt').textContent = list.length + ' proje';
-    $('#grid').innerHTML = list.length ? list.map(p => `<a class="pcard" href="#/p/${p.id}"><div class="th">${badge(p.level)}${thumb(p)}</div>
+    $('#grid').innerHTML = list.length ? list.map(p => `<a class="pcard" href="#/p/${p.id}"><div class="th">${badge(p.level)}${p.src === 'ozel' ? '<span class="ozel">Özel</span>' : ''}${thumb(p)}</div>
         <div class="bd"><b>${esc(p.name)}</b><small>${esc(p.cat)} · ${p.time}</small></div></a>`).join('')
       : '<div class="empty">Bu filtreye uyan proje yok.</div>';
   };
@@ -135,7 +135,7 @@ function tabGenel(t) {
   const p = cur.p;
   cur.yaw = -35; cur.pitch = 28; cur.lastStep = 0;
   t.innerHTML = `${viewer3D('v1', { dims: true })}
-    <div class="meta"><span>${badge(p.level)}</span><span>⏱ ${p.time}</span><span>${esc(p.cat)}</span></div>
+    <div class="meta"><span>${badge(p.level)}</span>${p.src === 'ozel' ? '<span class="ozel2">★ Kendin Yap özel tasarımı</span>' : ''}<span>⏱ ${p.time}</span><span>${esc(p.cat)}</span></div>
     <p style="margin:0 0 12px">${esc(p.desc)}</p>
     <div id="warns"></div>
     <div class="card"><h3>Ölçüleri ayarla</h3>${p.params.map(q => q.type === 'bool'
@@ -204,7 +204,7 @@ function tabKesim(t) {
     <div class="progress"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
     <table class="cl"><tr><th></th><th>Parça</th><th>Ölçü (cm)</th></tr>
     ${c.groups.map(g => `<tr><td><span class="key">${g.key}</span></td>
-      <td><b>${esc(g.name)}</b> ×${g.qty}<br><span class="sub2">${esc(MATS[g.mat].short)}${g.band ? ' · bant ' + (g.band / g.qty / 1000).toFixed(2).replace('.', ',') + ' m/adet' : ''}</span>
+      <td><b>${esc(g.name)}</b> ×${g.qty}<br><span class="sub2">${esc(MATS[g.mat].short)}${g.note ? ' · <b style="color:#9b5f1f">' + esc(g.note) + '</b>' : ''}${g.band ? ' · bant ' + (g.band / g.qty / 1000).toFixed(2).replace('.', ',') + ' m/adet' : ''}</span>
         <div class="dots">${Array.from({ length: g.qty }, (_, i) => `<button class="dot ${cur.prog.cuts[g.key + i] ? 'on' : ''}" data-k="${g.key + i}">${i + 1}</button>`).join('')}</div></td>
       <td class="dim">${fmt(g.L)} × ${fmt(g.W)}<br><span class="sub2">kal. ${fmt(g.T)}</span></td></tr>`).join('')}
     </table></div>
@@ -276,7 +276,7 @@ function shareProject() {
   c.groups.forEach(g => (byMat[g.mat] = byMat[g.mat] || []).push(g));
   Object.keys(byMat).forEach(m => {
     s += `\n[${MATS[m].name}]\n`;
-    byMat[m].forEach(g => { s += `${g.key}) ${g.name}: ${g.qty} adet — ${fmt(g.L)} × ${fmt(g.W)}${g.band ? ' (bantlı)' : ''}\n`; });
+    byMat[m].forEach(g => { s += `${g.key}) ${g.name}: ${g.qty} adet — ${fmt(g.L)} × ${fmt(g.W)}${g.band ? ' (bantlı)' : ''}${g.note ? ' — ' + g.note : ''}\n`; });
   });
   s += '\nALIŞVERİŞ\n';
   plan.forEach(pl => { s += pl.kind === 'sheet' ? `- ${pl.m.name}: ${pl.nest.sheets.length} levha\n` : `- ${pl.m.name}: ${pl.nest.bars.length} boy (${cm(pl.m.len)})\n`; });

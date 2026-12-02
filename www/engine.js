@@ -63,9 +63,10 @@ function compile(project, params) {
   const map = {};
   parts.forEach(p => {
     const c = cutSize(p);
-    const k = p.mat + '|' + p.name + '|' + c.L + '|' + c.W;
+    const note = p.note || (p.rot && p.rot.deg && p.cutAngle !== 0 ? `Uçlar ${Math.round(p.cutAngle != null ? p.cutAngle : Math.abs(((p.rot.deg + 90) % 180) - 90))}° açılı kesilir (boy orta hattan)` : '');
+    const k = p.mat + '|' + p.name + '|' + c.L + '|' + c.W + '|' + note;
     if (!map[k]) {
-      map[k] = { key: '', name: p.name, mat: p.mat, L: c.L, W: c.W, T: c.T, qty: 0, band: 0, grain: !!p.grain, note: p.note || '' };
+      map[k] = { key: '', name: p.name, mat: p.mat, L: c.L, W: c.W, T: c.T, qty: 0, band: 0, grain: !!p.grain, note };
       groups.push(map[k]);
     }
     map[k].qty++;
@@ -160,6 +161,28 @@ function planMaterials(groups) {
   return out;
 }
 
+/** Açılı parça: p.rot = {ax:'x'|'y'|'z', deg, c?:[x,y,z]} — kutu merkezinden (ya da c) döndürülür */
+function rotFn(p, off) {
+  if (!p.rot || !p.rot.deg) return null;
+  const [x, y, z, dx, dy, dz] = p.box, r = p.rot, t = r.deg * Math.PI / 180, C = Math.cos(t), S = Math.sin(t);
+  const c = r.c ? [r.c[0] + off[0], r.c[1] + off[1], r.c[2] + off[2]] : [x + dx / 2 + off[0], y + dy / 2 + off[1], z + dz / 2 + off[2]];
+  if (r.ax === 'x') return q => [q[0], c[1] + (q[1] - c[1]) * C - (q[2] - c[2]) * S, c[2] + (q[1] - c[1]) * S + (q[2] - c[2]) * C];
+  if (r.ax === 'y') return q => [c[0] + (q[0] - c[0]) * C + (q[2] - c[2]) * S, q[1], c[2] - (q[0] - c[0]) * S + (q[2] - c[2]) * C];
+  return q => [c[0] + (q[0] - c[0]) * C - (q[1] - c[1]) * S, c[1] + (q[0] - c[0]) * S + (q[1] - c[1]) * C, q[2]];
+}
+function rotNorm(p) {
+  if (!p.rot || !p.rot.deg) return n => n;
+  const f = rotFn(Object.assign({}, p, { box: [0, 0, 0, 0, 0, 0], rot: Object.assign({}, p.rot, { c: [0, 0, 0] }) }), [0, 0, 0]);
+  return n => f(n);
+}
+/** Parçanın dünya köşeleri (döndürülmüş) */
+function partCorners(p, off) {
+  off = off || [0, 0, 0];
+  const [x, y, z, dx, dy, dz] = p.box, f = rotFn(p, off) || (q => q), out = [];
+  for (const a of [x, x + dx]) for (const b of [y, y + dy]) for (const cc of [z, z + dz]) out.push(f([a + off[0], b + off[1], cc + off[2]]));
+  return out;
+}
+
 /* ---------------- 3B izometrik çizici ---------------- */
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
@@ -188,7 +211,10 @@ function render3D(parts, o) {
     let [x, y, z, dx, dy, dz] = p.box;
     let off = [0, 0, 0];
     if (cur && o.explode && p.ex) off = p.ex;
-    vis.push({ p, i, cur, done: o.step && p.step < o.step, min: [x + off[0], y + off[1], z + off[2]], max: [x + dx + off[0], y + dy + off[1], z + dz + off[2]], off });
+    const b = { p, i, cur, done: o.step && p.step < o.step, min: [x + off[0], y + off[1], z + off[2]], max: [x + dx + off[0], y + dy + off[1], z + dz + off[2]], off };
+    b.rf = rotFn(p, off); b.rn = rotNorm(p);
+    if (b.rf) { const cs = partCorners(p, off); b.bmin = b.min; b.bmax = b.max; b.min = [0, 1, 2].map(k => Math.min(...cs.map(q => q[k]))); b.max = [0, 1, 2].map(k => Math.max(...cs.map(q => q[k]))); }
+    vis.push(b);
   });
   if (!vis.length) return '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
 
@@ -200,11 +226,13 @@ function render3D(parts, o) {
     { n: [0, 1, 0], v: (a, b) => [[a[0], b[1], a[2]], [a[0], b[1], b[2]], [b[0], b[1], b[2]], [b[0], b[1], a[2]]], f: 0.8 },
     { n: [-1, 0, 0], v: (a, b) => [[a[0], a[1], a[2]], [a[0], a[1], b[2]], [a[0], b[1], b[2]], [a[0], b[1], a[2]]], f: 0.72 },
     { n: [1, 0, 0], v: (a, b) => [[b[0], a[1], a[2]], [b[0], b[1], a[2]], [b[0], b[1], b[2]], [b[0], a[1], b[2]]], f: 0.76 },
-  ].filter(F => F.n[0] * g[0] + F.n[1] * g[1] + F.n[2] * g[2] < 0);
+  ];
+  const visible = n => n[0] * g[0] + n[1] * g[1] + n[2] * g[2] < 0;
 
   let mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9;
   vis.forEach(b => {
-    b.faces = FACES.map(F => ({ F, pts: F.v(b.min, b.max).map(q => P(q[0], q[1], q[2])) }));
+    if (b.rf) b.faces = FACES.filter(F => visible(b.rn(F.n))).map(F => ({ F, pts: F.v(b.bmin, b.bmax).map(q => { const r = b.rf(q); return P(r[0], r[1], r[2]); }) }));
+    else b.faces = FACES.filter(F => visible(F.n)).map(F => ({ F, pts: F.v(b.min, b.max).map(q => P(q[0], q[1], q[2])) }));
     let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
     b.faces.forEach(fc => fc.pts.forEach(q => { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); }));
     b.sb = [bx0, by0, bx1, by1];
@@ -215,7 +243,7 @@ function render3D(parts, o) {
 
   // ölçü çizgileri için genel kutu (yerine oturmuş parçalar)
   let A = [1e9, 1e9, 1e9], B = [-1e9, -1e9, -1e9];
-  parts.forEach(p => { for (let k = 0; k < 3; k++) { A[k] = Math.min(A[k], p.box[k]); B[k] = Math.max(B[k], p.box[k] + p.box[k + 3]); } });
+  parts.forEach(p => partCorners(p).forEach(q => { for (let k = 0; k < 3; k++) { A[k] = Math.min(A[k], q[k]); B[k] = Math.max(B[k], q[k]); } }));
   const dimLines = [];
   if (o.dims) {
     const yN = g[1] > 0 ? A[1] : B[1], xN = g[0] > 0 ? A[0] : B[0];
@@ -350,4 +378,4 @@ function sheetCutSteps(sh) {
   return lines;
 }
 
-if (typeof module !== 'undefined') module.exports = { MATS, compile, cutSize, nestSheets, nestLumber, planMaterials, render3D, mat, fmt, cm };
+if (typeof module !== 'undefined') module.exports = { partCorners, MATS, compile, cutSize, nestSheets, nestLumber, planMaterials, render3D, mat, fmt, cm };
