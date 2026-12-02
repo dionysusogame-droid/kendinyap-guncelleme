@@ -1,0 +1,8 @@
+{
+  "web": 2,
+  "minNative": 2,
+  "apk": 2,
+  "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
+  "notes": "\u0130lk yay\u0131n: g\u00fcncelleme sistemi",
+  "files": ["app.js", "engine.js", "index.html", "projects.js", "style.css", "version.txt"]
+}

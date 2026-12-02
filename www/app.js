@@ -1,0 +1,354 @@
+/* Kendin Yap — arayüz */
+'use strict';
+
+const $ = (s, r) => (r || document).querySelector(s);
+const view = $('#view');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ky.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('ky.' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('ky.' + k); } catch (e) {} },
+};
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
+const LEVEL = ['', 'Kolay', 'Orta', 'Zor'];
+const stars = n => '<span class="lvl">' + '●'.repeat(n) + '○'.repeat(3 - n) + '</span>';
+
+/* ---------- yönlendirme ---------- */
+let cur = null; // açık proje durumu
+function route() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [a, b] = h.split('/');
+  document.body.classList.toggle('sub', a === 'p');
+  document.querySelectorAll('#bottom a').forEach(el => el.classList.toggle('on', el.dataset.nav === (a || 'home')));
+  $('#backBtn').hidden = a !== 'p';
+  $('#shareBtn').hidden = a !== 'p';
+  window.scrollTo(0, 0);
+  if (a === 'p' && PROJECTS.find(x => x.id === b)) return openProject(b);
+  cur = null;
+  if (a === 'kesim') return freeCut();
+  if (a === 'ayarlar') return settingsPage();
+  home();
+}
+window.addEventListener('hashchange', route);
+$('#backBtn').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
+// Android geri tuşu
+window.appBack = function () {
+  const h = location.hash.replace(/^#\/?/, '');
+  if (h && h !== '') { if (h.startsWith('p/')) location.hash = '#/'; else location.hash = '#/'; return true; }
+  return false;
+};
+
+/* ---------- ana sayfa ---------- */
+let catSel = 'Tümü';
+function defParams(p) { const o = {}; p.params.forEach(q => o[q.id] = q.def); return o; }
+function home() {
+  $('#title').textContent = 'Kendin Yap';
+  const cats = ['Tümü', ...new Set(PROJECTS.map(p => p.cat))];
+  const list = PROJECTS.filter(p => catSel === 'Tümü' || p.cat === catSel);
+  view.innerHTML = `
+    <div class="hero"><h2>Ne yapmak istersin?</h2><p>Bir proje seç, ölçülerini kendine göre ayarla; kesim listesi, levha şeması ve montaj adımları otomatik hazırlanır.</p></div>
+    <div class="chips">${cats.map(c => `<button class="chip ${c === catSel ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="grid">${list.map(p => {
+      const c = compile(p, Object.assign(defParams(p), store.get('params.' + p.id, {})));
+      return `<a class="pcard" href="#/p/${p.id}"><div class="th">${render3D(c.parts, { w: 240, h: 180, pad: 14 })}</div>
+        <div class="bd"><b>${esc(p.name)}</b><small>${stars(p.level)} ${LEVEL[p.level]} · ${p.time}</small></div></a>`;
+    }).join('')}</div>`;
+  view.querySelectorAll('.chip').forEach(b => b.onclick = () => { catSel = b.dataset.c; home(); });
+}
+
+/* ---------- proje sayfası ---------- */
+function openProject(id) {
+  const p = PROJECTS.find(x => x.id === id);
+  const params = Object.assign(defParams(p), store.get('params.' + id, {}));
+  const prog = store.get('prog.' + id, { cuts: {}, steps: {}, tools: {} });
+  cur = { p, params, prog, tab: cur && cur.p.id === id ? cur.tab : 'genel', step: 1, explode: true, yaw: -35, pitch: 28 };
+  $('#title').textContent = p.name;
+  recompute();
+  view.innerHTML = `<div class="tabs">${[['genel', 'Genel'], ['malzeme', 'Malzeme'], ['kesim', 'Kesim Listesi'], ['sema', 'Kesim Şeması'], ['montaj', 'Montaj']]
+    .map(([k, l]) => `<button data-t="${k}">${l}</button>`).join('')}</div><div id="tab" class="pad"></div>`;
+  view.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { cur.tab = b.dataset.t; showTab(); window.scrollTo(0, 0); });
+  showTab();
+}
+function recompute() { cur.c = compile(cur.p, cur.params); cur.plan = planMaterials(cur.c.groups); }
+function saveProg() { store.set('prog.' + cur.p.id, cur.prog); }
+function showTab() {
+  view.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === cur.tab));
+  const t = $('#tab');
+  ({ genel: tabGenel, malzeme: tabMalzeme, kesim: tabKesim, sema: tabSema, montaj: tabMontaj })[cur.tab](t);
+}
+
+function viewer3D(id, opts) {
+  return `<div class="view3d" id="${id}"><div class="svgwrap">${render3D(cur.c.parts, Object.assign({ yaw: cur.yaw, pitch: cur.pitch, w: 360, h: 300 }, opts))}</div>
+    <span class="hint">Döndürmek için sürükle</span>
+    <div class="rot"><button class="rbtn" data-r="-30">&#8634;</button><button class="rbtn" data-r="30">&#8635;</button></div></div>`;
+}
+function bindViewer(id, optsFn) {
+  const el = $('#' + id); if (!el) return;
+  const wrap = el.querySelector('.svgwrap');
+  const redraw = () => { wrap.innerHTML = render3D(cur.c.parts, Object.assign({ yaw: cur.yaw, pitch: cur.pitch, w: 360, h: 300 }, optsFn())); };
+  let drag = null, raf = 0;
+  wrap.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: cur.yaw, pitch: cur.pitch }; wrap.setPointerCapture(e.pointerId); });
+  wrap.addEventListener('pointermove', e => {
+    if (!drag) return;
+    cur.yaw = drag.yaw - (e.clientX - drag.x) * 0.6;
+    cur.pitch = Math.max(5, Math.min(80, drag.pitch + (e.clientY - drag.y) * 0.4));
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); });
+  });
+  const end = () => { drag = null; };
+  wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end);
+  el.querySelectorAll('.rbtn').forEach(b => b.onclick = () => { cur.yaw -= +b.dataset.r; redraw(); });
+  return redraw;
+}
+
+function tabGenel(t) {
+  const p = cur.p;
+  t.innerHTML = `${viewer3D('v1', { dims: true })}
+    <div class="meta"><span>${stars(p.level)} ${LEVEL[p.level]}</span><span>⏱ ${p.time}</span><span>${esc(p.cat)}</span></div>
+    <p style="margin:0 0 12px">${esc(p.desc)}</p>
+    <div id="warns"></div>
+    <div class="card"><h3>Ölçüleri ayarla</h3>${p.params.map(q => q.type === 'bool'
+      ? `<div class="sw"><span>${q.label}</span><input type="checkbox" class="toggle" data-p="${q.id}" ${cur.params[q.id] ? 'checked' : ''}></div>`
+      : `<div class="prm"><label>${q.label}<output id="o_${q.id}">${cur.params[q.id]} ${q.unit || 'mm'}</output></label>
+         <div class="row"><input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${cur.params[q.id]}" data-p="${q.id}">
+         <input type="number" min="${q.min}" max="${q.max}" step="${q.step}" value="${cur.params[q.id]}" data-n="${q.id}"></div></div>`).join('')}
+      <button class="btn ghost block" id="resetP">Varsayılan ölçülere dön</button></div>
+    <div class="btnrow"><button class="btn" id="goCut">Kesim listesi</button><button class="btn" id="goAsm">Montaja başla</button></div>`;
+  const redraw = bindViewer('v1', () => ({ dims: true }));
+  const warns = () => { $('#warns').innerHTML = cur.c.warnings.map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join(''); };
+  warns();
+  let pend = 0;
+  const apply = (id, v, from) => {
+    const q = p.params.find(x => x.id === id);
+    if (q.type !== 'bool') {
+      v = Math.max(q.min, Math.min(q.max, Math.round(v / q.step) * q.step));
+      $('#o_' + id).textContent = v + ' ' + (q.unit || 'mm');
+      if (from !== 'r') t.querySelector(`[data-p="${id}"]`).value = v;
+      if (from !== 'n') t.querySelector(`[data-n="${id}"]`).value = v;
+    }
+    cur.params[id] = v;
+    store.set('params.' + p.id, cur.params);
+    if (!pend) pend = requestAnimationFrame(() => { pend = 0; recompute(); redraw(); warns(); });
+  };
+  t.querySelectorAll('input[type=range]').forEach(i => i.oninput = () => apply(i.dataset.p, +i.value, 'r'));
+  t.querySelectorAll('input[type=number]').forEach(i => i.onchange = () => apply(i.dataset.n, +i.value, 'n'));
+  t.querySelectorAll('.toggle').forEach(i => i.onchange = () => apply(i.dataset.p, i.checked));
+  $('#resetP').onclick = () => { cur.params = defParams(p); store.del('params.' + p.id); recompute(); tabGenel(t); };
+  $('#goCut').onclick = () => { cur.tab = 'kesim'; showTab(); window.scrollTo(0, 0); };
+  $('#goAsm').onclick = () => { cur.tab = 'montaj'; showTab(); window.scrollTo(0, 0); };
+}
+
+function hardware(steps) {
+  const m = {};
+  steps.forEach(s => (s.hw || []).forEach(([n, q]) => { m[n] = (m[n] || 0) + q; }));
+  return Object.entries(m);
+}
+function bandMeters(groups) {
+  const mm = groups.filter(g => MATS[g.mat].type === 'sheet').reduce((a, g) => a + g.band, 0);
+  return mm ? Math.ceil(mm / 1000 * 1.1) : 0;
+}
+function tabMalzeme(t) {
+  const { c, plan, p } = cur;
+  const bm = bandMeters(c.groups);
+  const hw = hardware(c.steps);
+  t.innerHTML = `<div class="card"><h3>Alışveriş listesi</h3><ul class="list">
+    ${plan.map(pl => pl.kind === 'sheet'
+      ? `<li><span>${esc(pl.m.name)}<br><span class="sub2">${pl.m.sw}×${pl.m.sh} mm levha</span></span><b>${pl.nest.sheets.length} levha</b></li>`
+      : `<li><span>${esc(pl.m.name)}<br><span class="sub2">${pl.m.len} mm boy</span></span><b>${pl.nest.bars.length} boy</b></li>`).join('')}
+    ${bm ? `<li><span>PVC kenar bandı (22 mm, %10 paylı)</span><b>${bm} m</b></li>` : ''}
+    ${hw.map(([n, q]) => `<li><span>${esc(n)}</span><b>${q} adet</b></li>`).join('')}
+    ${p.extras.map(e => `<li><span>${esc(e)}</span><b>1</b></li>`).join('')}
+    </ul><p class="sub2" style="margin:10px 0 0">Vida adetlerine %10 yedek eklemeniz önerilir. Levha kesimini satıcıya yaptıracaksanız "Kesim Listesi" ekranını paylaşın.</p></div>
+    <div class="card"><h3>Gereken aletler</h3><ul class="list">${p.tools.map((x, i) =>
+      `<li class="chk ${cur.prog.tools[i] ? 'done' : ''}"><input type="checkbox" data-i="${i}" ${cur.prog.tools[i] ? 'checked' : ''}><span>${esc(x)}</span></li>`).join('')}</ul></div>`;
+  t.querySelectorAll('input[type=checkbox]').forEach(i => i.onchange = () => { cur.prog.tools[i.dataset.i] = i.checked; saveProg(); i.parentNode.classList.toggle('done', i.checked); });
+}
+
+function tabKesim(t) {
+  const { c } = cur;
+  const total = c.groups.reduce((a, g) => a + g.qty, 0);
+  const done = c.groups.reduce((a, g) => { for (let i = 0; i < g.qty; i++) if (cur.prog.cuts[g.key + i]) a++; return a; }, 0);
+  t.innerHTML = `<div class="card"><h3>Kesim listesi <span class="sub2">(${total} parça)</span></h3>
+    <div class="sub2">Kesilen parçaya dokunarak işaretle: ${done}/${total}</div>
+    <div class="progress"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
+    <table class="cl"><tr><th></th><th>Parça</th><th>Ölçü (mm)</th></tr>
+    ${c.groups.map(g => `<tr><td><span class="key">${g.key}</span></td>
+      <td><b>${esc(g.name)}</b> ×${g.qty}<br><span class="sub2">${esc(MATS[g.mat].short)}${g.band ? ' · bant ' + fmt(g.band / g.qty / 1000) + ' m/adet' : ''}</span>
+        <div class="dots">${Array.from({ length: g.qty }, (_, i) => `<button class="dot ${cur.prog.cuts[g.key + i] ? 'on' : ''}" data-k="${g.key + i}">${i + 1}</button>`).join('')}</div></td>
+      <td class="dim">${fmt(g.L)} × ${fmt(g.W)}<br><span class="sub2">kal. ${fmt(g.T)}</span></td></tr>`).join('')}
+    </table></div>
+    <div class="btnrow"><button class="btn ghost" id="clr">İşaretleri sıfırla</button><button class="btn" id="shr">Listeyi paylaş</button></div>`;
+  t.querySelectorAll('.dot').forEach(b => b.onclick = () => { const k = b.dataset.k; cur.prog.cuts[k] = !cur.prog.cuts[k]; saveProg(); tabKesim(t); });
+  $('#clr').onclick = () => { cur.prog.cuts = {}; saveProg(); tabKesim(t); };
+  $('#shr').onclick = shareProject;
+}
+
+function tabSema(t) {
+  const s = getSettings();
+  let h = `<div class="sub2" style="margin-bottom:10px">Testere payı ${s.kerf} mm, levha kenar payı ${s.trim} mm (Ayarlar'dan değiştirilebilir). Harfler kesim listesindeki parçalardır.</div>`;
+  cur.plan.forEach(pl => {
+    if (pl.kind === 'sheet') {
+      pl.nest.sheets.forEach((sh, i) => {
+        h += `<div class="card sheet"><h4><span>${esc(pl.m.short)} — Levha ${i + 1}/${pl.nest.sheets.length}</span><span class="sub2">kullanım %${Math.round(sh.eff * 100)}</span></h4>
+          ${renderSheet(sh, pl.m, s.trim, pl.m.id + i)}<div class="cutsteps"><b>Kesim sırası</b> (önce boyuna şeritler, sonra enine):${sheetCutSteps(sh).map(l => `<div>${l}</div>`).join('')}</div></div>`;
+      });
+    } else {
+      h += `<div class="card sheet"><h4><span>${esc(pl.m.name)}</span><span class="sub2">${pl.nest.bars.length} boy × ${pl.m.len} mm</span></h4>
+        ${pl.nest.bars.map((b, i) => `<div style="margin:8px 0 2px" class="sub2">Boy ${i + 1} — artan ${fmt(pl.m.len - b.used)} mm</div>${renderBar(b, pl.m)}`).join('')}</div>`;
+    }
+    if (pl.nest.tooBig.length) h += `<div class="warn">⚠ ${pl.nest.tooBig.map(x => x.key).join(', ')} parçaları ${esc(pl.m.short)} ölçüsünden büyük — ek yapılmalı ya da daha büyük levha seçilmeli.</div>`;
+  });
+  t.innerHTML = h;
+}
+
+function tabMontaj(t) {
+  const { c } = cur;
+  const N = c.steps.length;
+  cur.step = Math.max(1, Math.min(N, cur.step));
+  const st = c.steps[cur.step - 1];
+  if (cur.lastStep !== cur.step) { cur.lastStep = cur.step; cur.yaw = st.yaw != null ? st.yaw : -35; cur.pitch = 28; }
+  const newp = {};
+  c.parts.filter(x => x.step === cur.step).forEach(x => { newp[x.group.key] = newp[x.group.key] || { g: x.group, n: 0 }; newp[x.group.key].n++; });
+  t.innerHTML = `<div class="stepnav"><button class="btn ghost" id="prv" ${cur.step === 1 ? 'disabled' : ''}>‹ Önceki</button>
+      <div class="num">Adım ${cur.step} / ${N}</div><button class="btn" id="nxt">${cur.step === N ? 'Bitir ✓' : 'Sonraki ›'}</button></div>
+    ${viewer3D('v2', { step: cur.step, explode: cur.explode, labels: true })}
+    <div class="sw" style="margin:-4px 0 8px"><span>Patlatılmış görünüm</span><input type="checkbox" class="toggle" id="exp" ${cur.explode ? 'checked' : ''}></div>
+    <div class="card"><h3>${cur.step}. ${esc(st.title)}</h3><div>${esc(st.text)}</div>
+      ${Object.keys(newp).length ? `<div class="newparts">${Object.values(newp).map(o => `<span><b>${o.g.key}</b> ${esc(o.g.name)} ×${o.n}</span>`).join('')}</div>` : ''}
+      ${st.hw && st.hw.length ? `<div class="hwlist">${st.hw.map(([n, q]) => `<div><span>${esc(n)}</span><b>${q}</b></div>`).join('')}</div>` : ''}
+      ${st.tip ? `<div class="tip">💡 ${esc(st.tip)}</div>` : ''}
+      <div class="sw" style="margin-top:10px"><span>Bu adımı tamamladım</span><input type="checkbox" class="toggle" id="sdone" ${cur.prog.steps[cur.step] ? 'checked' : ''}></div>
+    </div>
+    <div class="stepdots">${c.steps.map((_, i) => `<i class="${i + 1 === cur.step ? 'on' : ''} ${cur.prog.steps[i + 1] ? 'ok' : ''}"></i>`).join('')}</div>`;
+  bindViewer('v2', () => ({ step: cur.step, explode: cur.explode, labels: true }));
+  $('#prv').onclick = () => { cur.step--; tabMontaj(t); };
+  $('#nxt').onclick = () => {
+    cur.prog.steps[cur.step] = true; saveProg();
+    if (cur.step === N) { toast('Tebrikler, proje tamamlandı! 🎉'); tabMontaj(t); return; }
+    cur.step++; tabMontaj(t); window.scrollTo(0, 0);
+  };
+  $('#exp').onchange = e => { cur.explode = e.target.checked; tabMontaj(t); };
+  $('#sdone').onchange = e => { cur.prog.steps[cur.step] = e.target.checked; saveProg(); tabMontaj(t); };
+}
+
+/* ---------- paylaşım ---------- */
+function shareText(text, title) {
+  if (window.Android && Android.share) { Android.share(title || 'Kendin Yap', text); return; }
+  if (navigator.share) { navigator.share({ title, text }).catch(() => {}); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Panoya kopyalandı'));
+}
+function shareProject() {
+  if (!cur) return;
+  const { p, c, plan, params } = cur;
+  let s = `${p.name}\n` + p.params.map(q => `${q.label}: ${q.type === 'bool' ? (params[q.id] ? 'Var' : 'Yok') : params[q.id] + ' ' + (q.unit || 'mm')}`).join(' | ') + '\n\nKESİM LİSTESİ (mm)\n';
+  const byMat = {};
+  c.groups.forEach(g => (byMat[g.mat] = byMat[g.mat] || []).push(g));
+  Object.keys(byMat).forEach(m => {
+    s += `\n[${MATS[m].name}]\n`;
+    byMat[m].forEach(g => { s += `${g.key}) ${g.name}: ${g.qty} adet — ${fmt(g.L)} × ${fmt(g.W)}${g.band ? ' (bantlı)' : ''}\n`; });
+  });
+  s += '\nALIŞVERİŞ\n';
+  plan.forEach(pl => { s += pl.kind === 'sheet' ? `- ${pl.m.name}: ${pl.nest.sheets.length} levha\n` : `- ${pl.m.name}: ${pl.nest.bars.length} boy (${pl.m.len} mm)\n`; });
+  const bm = bandMeters(c.groups); if (bm) s += `- PVC kenar bandı: ${bm} m\n`;
+  hardware(c.steps).forEach(([n, q]) => { s += `- ${n}: ${q} adet\n`; });
+  s += '\nKendin Yap uygulaması ile hazırlandı.';
+  shareText(s, p.name);
+}
+$('#shareBtn').onclick = shareProject;
+
+/* ---------- serbest kesim planı ---------- */
+function freeCut() {
+  $('#title').textContent = 'Kesim Planla';
+  const st = store.get('free', { mat: 'sunta18', rows: [{ n: 'Yan', L: 720, W: 560, q: 2 }, { n: 'Raf', L: 564, W: 540, q: 3 }] });
+  const draw = () => {
+    const m = mat(st.mat), lumber = m.type === 'lumber';
+    view.innerHTML = `<div class="pad"><div class="card"><h3>Kendi parça listen</h3>
+      <p class="sub2" style="margin:0 0 10px">Kendi tasarımın için parçaları gir; levhaya ya da kereste boyuna en az fireyle yerleşim ve kesim sırası çıksın.</p>
+      <select class="inp" id="fm">${Object.keys(MATS).map(k => `<option value="${k}" ${k === st.mat ? 'selected' : ''}>${MATS[k].name}</option>`).join('')}</select>
+      <div class="frow ${lumber ? 'lumber' : ''} fhead" style="margin-top:10px"><span>Parça adı</span><span>Boy</span>${lumber ? '' : '<span>En</span>'}<span>Adet</span><span></span></div>
+      ${st.rows.map((r, i) => `<div class="frow ${lumber ? 'lumber' : ''}"><input data-i="${i}" data-f="n" value="${esc(r.n)}"><input type="number" data-i="${i}" data-f="L" value="${r.L}">${lumber ? '' : `<input type="number" data-i="${i}" data-f="W" value="${r.W}">`}<input type="number" data-i="${i}" data-f="q" value="${r.q}"><button class="xbtn" data-x="${i}">✕</button></div>`).join('')}
+      <div class="btnrow" style="margin-top:8px"><button class="btn ghost" id="add">+ Parça ekle</button><button class="btn" id="calc">Hesapla</button></div></div><div id="res"></div></div>`;
+    $('#fm').onchange = e => { st.mat = e.target.value; store.set('free', st); draw(); };
+    view.querySelectorAll('.frow input').forEach(inp => inp.onchange = () => {
+      const r = st.rows[inp.dataset.i], f = inp.dataset.f; r[f] = f === 'n' ? inp.value : Math.max(0, +inp.value); store.set('free', st);
+    });
+    view.querySelectorAll('.xbtn').forEach(b => b.onclick = () => { st.rows.splice(+b.dataset.x, 1); store.set('free', st); draw(); });
+    $('#add').onclick = () => { st.rows.push({ n: 'Parça ' + (st.rows.length + 1), L: 500, W: 300, q: 1 }); store.set('free', st); draw(); };
+    $('#calc').onclick = calc;
+    if (st.rows.length) calc();
+  };
+  const calc = () => {
+    const m = mat(st.mat), s = getSettings();
+    const groups = st.rows.filter(r => r.L > 0 && r.q > 0 && (m.type === 'lumber' || r.W > 0)).map((r, i) => ({
+      key: letter(i), name: r.n, mat: st.mat, L: Math.max(r.L, m.type === 'lumber' ? 0 : r.W), W: m.type === 'lumber' ? m.b : Math.min(r.L, r.W), qty: Math.round(r.q), band: 0,
+    }));
+    const pl = planMaterials(groups)[0];
+    let h = '';
+    if (!pl) { $('#res').innerHTML = '<div class="empty">Parça ekleyin.</div>'; return; }
+    if (pl.kind === 'sheet') {
+      h += `<div class="card"><b>${pl.nest.sheets.length} levha</b> ${esc(m.name)} (${m.sw}×${m.sh}) gerekir.</div>`;
+      pl.nest.sheets.forEach((sh, i) => { h += `<div class="card sheet"><h4><span>Levha ${i + 1}</span><span class="sub2">kullanım %${Math.round(sh.eff * 100)}</span></h4>${renderSheet(sh, m, s.trim, 'f' + i)}<div class="cutsteps">${sheetCutSteps(sh).map(l => `<div>${l}</div>`).join('')}</div></div>`; });
+    } else {
+      h += `<div class="card"><b>${pl.nest.bars.length} boy</b> ${esc(m.name)} (${m.len} mm) gerekir.${pl.nest.bars.map((b, i) => `<div style="margin:8px 0 2px" class="sub2">Boy ${i + 1} — artan ${fmt(m.len - b.used)} mm</div>${renderBar(b, m)}`).join('')}</div>`;
+    }
+    if (pl.nest.tooBig.length) h += `<div class="warn">⚠ ${pl.nest.tooBig.map(x => x.key).join(', ')} malzeme ölçüsünden büyük.</div>`;
+    h += `<div class="card"><table class="cl">${groups.map(g => `<tr><td><span class="key">${g.key}</span></td><td>${esc(g.name)} ×${g.qty}</td><td class="dim">${fmt(g.L)}${m.type === 'lumber' ? '' : ' × ' + fmt(g.W)}</td></tr>`).join('')}</table></div>`;
+    $('#res').innerHTML = h;
+  };
+  draw();
+}
+
+/* ---------- ayarlar ---------- */
+function settingsPage() {
+  $('#title').textContent = 'Ayarlar';
+  const s = getSettings();
+  view.innerHTML = `<div class="pad"><div class="card"><h3>Kesim</h3>
+    <div class="setrow"><span>Testere payı (kerf)<br><span class="sub2">Daire testere ~3–4 mm</span></span><input type="number" id="kerf" value="${s.kerf}"></div>
+    <div class="setrow"><span>Levha kenar payı<br><span class="sub2">Kırık fabrika kenarı için</span></span><input type="number" id="trim" value="${s.trim}"></div></div>
+    <div class="card"><h3>Malzeme ölçüleri</h3>
+    ${Object.keys(MATS).map(k => { const m = mat(k); return m.type === 'sheet'
+      ? `<div class="setrow"><span>${esc(m.name)}</span><span class="two"><input type="number" data-k="${k}" data-f="sw" value="${m.sw}">×<input type="number" data-k="${k}" data-f="sh" value="${m.sh}"></span></div>`
+      : `<div class="setrow"><span>${esc(m.name)} boyu</span><input type="number" data-k="${k}" data-f="len" value="${m.len}"></div>`; }).join('')}
+    </div>
+    <div class="card"><h3>Uygulama güncellemesi</h3>
+    <div class="setrow"><span>Yüklü sürüm</span><b id="verInfo">${verText()}</b></div>
+    <button class="btn block" id="chkUpd" style="margin-top:10px">Güncellemeleri denetle</button></div>
+    <div class="card"><h3>Veriler</h3><button class="btn ghost block" id="rst">Tüm ölçü ve ilerleme kayıtlarını sil</button></div>
+    <p class="sub2" style="text-align:center">Kendin Yap 1.0 · tüm ölçüler mm</p></div>`;
+  $('#chkUpd').onclick = () => {
+    if (window.Android && Android.checkUpdate) { Android.checkUpdate(); toast('Denetleniyor…'); }
+    else toast('Güncelleme yalnızca telefondaki uygulamada çalışır');
+  };
+  const save = () => saveSettings(s);
+  $('#kerf').onchange = e => { s.kerf = Math.max(0, +e.target.value); save(); toast('Kaydedildi'); };
+  $('#trim').onchange = e => { s.trim = Math.max(0, +e.target.value); save(); toast('Kaydedildi'); };
+  view.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { s.sizes[i.dataset.k] = s.sizes[i.dataset.k] || {}; s.sizes[i.dataset.k][i.dataset.f] = Math.max(100, +i.value); save(); toast('Kaydedildi'); });
+  $('#rst').onclick = () => {
+    if (!confirm('Kayıtlı tüm ölçüler ve ilerleme silinsin mi?')) return;
+    Object.keys(localStorage).filter(k => k.startsWith('ky.') && k !== 'ky.settings').forEach(k => localStorage.removeItem(k));
+    toast('Silindi');
+  };
+}
+
+/* ---------- güncelleme (Android köprüsünden gelir) ---------- */
+function appInfo() { try { return window.Android && Android.info ? JSON.parse(Android.info()) : null; } catch (e) { return null; } }
+function verText() { const i = appInfo(); return i ? `Uygulama ${i.native} · İçerik ${i.web}` : 'Tarayıcı önizleme'; }
+function banner(html) {
+  let b = $('#updBanner');
+  if (!b) { b = document.createElement('div'); b.id = 'updBanner'; document.body.appendChild(b); }
+  b.innerHTML = html; b.hidden = false;
+  return b;
+}
+window.kyUpdate = function (u) {
+  const v = $('#verInfo'); if (v) v.textContent = verText();
+  if (u.state === 'updated') {
+    toast('Güncellendi ✓ ' + (u.notes || ''));
+    setTimeout(() => { if (window.Android && Android.reload) Android.reload(); else location.reload(); }, 1600);
+  } else if (u.state === 'apk') {
+    const b = banner(`<span>Yeni uygulama sürümü var. İndirip mevcut uygulamanın üstüne kurun.</span><button class="btn" id="apkDl">İndir</button><button class="xbtn" id="apkX">✕</button>`);
+    $('#apkDl').onclick = () => { if (u.apkUrl) Android.openUrl(u.apkUrl); };
+    $('#apkX').onclick = () => { b.hidden = true; };
+  } else if (u.state === 'none') toast('Uygulama güncel');
+  else if (u.state === 'error') toast('Güncelleme denetlenemedi (internet?)');
+};
+
+route();

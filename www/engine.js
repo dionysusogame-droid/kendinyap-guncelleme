@@ -1,0 +1,349 @@
+/* Kendin Yap — hesap motoru
+ * Koordinatlar (mm): x = genişlik (sol→sağ), y = derinlik (ön→arka), z = yükseklik (alt→üst)
+ * Parça kutusu: box = [x, y, z, dx, dy, dz]
+ */
+'use strict';
+
+const MATS = {
+  sunta18: { name: 'Suntalam / MDF-Lam 18 mm', short: 'Suntalam 18', type: 'sheet', t: 18, sw: 2800, sh: 2100, color: '#e2c79b' },
+  kontra18: { name: 'Kontrplak 18 mm', short: 'Kontrplak 18', type: 'sheet', t: 18, sw: 2440, sh: 1220, color: '#d9b77e' },
+  arkalik3: { name: 'Arkalık / Duralit 3 mm', short: 'Arkalık 3', type: 'sheet', t: 3, sw: 2800, sh: 2100, color: '#b79a76' },
+  cam20x95: { name: 'Çam tahta 20×95', short: 'Tahta 20×95', type: 'lumber', a: 20, b: 95, len: 3000, color: '#e8c48a' },
+  cam20x45: { name: 'Çam çıta 20×45', short: 'Çıta 20×45', type: 'lumber', a: 20, b: 45, len: 3000, color: '#edcf9c' },
+  cam45x45: { name: 'Çam kadron 45×45', short: 'Kadron 45×45', type: 'lumber', a: 45, b: 45, len: 3000, color: '#dcb173' },
+  cam45x95: { name: 'Çam kalas 45×95', short: 'Kalas 45×95', type: 'lumber', a: 45, b: 95, len: 3000, color: '#d4a868' },
+};
+
+const DEFAULT_SETTINGS = { kerf: 4, trim: 10, sizes: {} };
+
+function getSettings() {
+  try { return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('ky.settings') || '{}')); }
+  catch (e) { return Object.assign({}, DEFAULT_SETTINGS); }
+}
+function saveSettings(s) { try { localStorage.setItem('ky.settings', JSON.stringify(s)); } catch (e) {} }
+
+/** Ayarlarla birleştirilmiş malzeme */
+function mat(id) {
+  const m = Object.assign({ id }, MATS[id]);
+  const o = getSettings().sizes[id];
+  if (o) {
+    if (m.type === 'sheet') { if (o.sw) m.sw = +o.sw; if (o.sh) m.sh = +o.sh; }
+    else if (o.len) m.len = +o.len;
+  }
+  return m;
+}
+
+const r1 = v => Math.round(v * 10) / 10;
+const fmt = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : r1(v).toFixed(1)).replace('.', ',');
+
+/** Parçanın kesim ölçüsü: {L, W, T} */
+function cutSize(part) {
+  const m = MATS[part.mat];
+  const d = [part.box[3], part.box[4], part.box[5]].map(r1);
+  if (m.type === 'sheet') {
+    // kalınlığa en yakın boyut = kalınlık
+    let ti = 0, best = 1e9;
+    d.forEach((v, i) => { const e = Math.abs(v - m.t); if (e < best) { best = e; ti = i; } });
+    const o = d.filter((_, i) => i !== ti).sort((a, b) => b - a);
+    return { L: o[0], W: o[1], T: m.t };
+  }
+  const s = d.slice().sort((a, b) => b - a);
+  return { L: s[0], W: m.b, T: m.a };
+}
+
+/** Projeyi derle: parça harfleri, gruplu kesim listesi */
+function compile(project, params) {
+  const res = project.build(params);
+  const parts = res.parts;
+  const groups = [];
+  const map = {};
+  parts.forEach(p => {
+    const c = cutSize(p);
+    const k = p.mat + '|' + p.name + '|' + c.L + '|' + c.W;
+    if (!map[k]) {
+      map[k] = { key: '', name: p.name, mat: p.mat, L: c.L, W: c.W, T: c.T, qty: 0, band: 0, grain: !!p.grain, note: p.note || '' };
+      groups.push(map[k]);
+    }
+    map[k].qty++;
+    map[k].band += p.band || 0;
+    p.group = map[k];
+  });
+  groups.forEach((g, i) => { g.key = letter(i); });
+  return { parts, groups, steps: res.steps, warnings: res.warnings || [] };
+}
+function letter(i) { const A = 'ABCDEFGHIJKLMNOPRSTUVYZ'; return i < A.length ? A[i] : A[Math.floor(i / A.length) - 1] + A[i % A.length]; }
+
+/* ---------------- Levha yerleşimi (önce boyuna şerit, sonra enine) ---------------- */
+function nestSheets(pieces, m, kerf, trim) {
+  const SL = m.sw - 2 * trim, SW = m.sh - 2 * trim;
+  const items = [], tooBig = [];
+  pieces.forEach(p => {
+    // tercihen boy levha boyuna
+    if (p.L <= SL && p.W <= SW) items.push({ p, len: p.L, h: p.W, rot: false });
+    else if (!p.grain && p.L <= SW && p.W <= SL) items.push({ p, len: p.W, h: p.L, rot: true });
+    else tooBig.push(p);
+  });
+  items.sort((a, b) => (b.h - a.h) || (b.len - a.len));
+  const sheets = [];
+  items.forEach(it => {
+    let best = null, bestWaste = 1e9;
+    sheets.forEach(sh => sh.strips.forEach(st => {
+      const need = st.used ? it.len + kerf : it.len;
+      if (st.h >= it.h && SL - st.used >= need) {
+        const w = st.h - it.h;
+        if (w < bestWaste) { bestWaste = w; best = st; }
+      }
+    }));
+    // şerit çok yüksekse ve yeni şerit açmak daha az fireliyse yeni şerit aç
+    if (best && bestWaste > it.h * 0.6) {
+      const sh = sheets.find(s => SW - s.usedH >= it.h + (s.strips.length ? kerf : 0));
+      if (sh) best = null;
+    }
+    if (!best) {
+      let sh = sheets.find(s => SW - s.usedH >= it.h + (s.strips.length ? kerf : 0));
+      if (!sh) { sh = { strips: [], usedH: 0 }; sheets.push(sh); }
+      const y = sh.strips.length ? sh.usedH + kerf : 0;
+      best = { y, h: it.h, used: 0, items: [] };
+      sh.strips.push(best);
+      sh.usedH = y + it.h;
+    }
+    const x = best.used ? best.used + kerf : 0;
+    best.items.push({ x, len: it.len, h: it.h, p: it.p, rot: it.rot });
+    best.used = x + it.len;
+  });
+  sheets.forEach(sh => {
+    let a = 0; sh.strips.forEach(st => st.items.forEach(i => { a += i.len * i.h; }));
+    sh.eff = a / (m.sw * m.sh);
+  });
+  return { sheets, tooBig, SL, SW };
+}
+
+/* ---------------- Kereste yerleşimi (1B, büyükten küçüğe ilk uyan) ---------------- */
+function nestLumber(pieces, m, kerf) {
+  const L = m.len;
+  const items = pieces.slice().sort((a, b) => b.L - a.L);
+  const bars = [], tooBig = [];
+  items.forEach(p => {
+    if (p.L > L) { tooBig.push(p); return; }
+    let bar = bars.find(b => L - b.used >= (b.items.length ? p.L + kerf : p.L));
+    if (!bar) { bar = { used: 0, items: [] }; bars.push(bar); }
+    const x = bar.items.length ? bar.used + kerf : 0;
+    bar.items.push({ x, L: p.L, p });
+    bar.used = x + p.L;
+  });
+  return { bars, tooBig };
+}
+
+/** Gruplardan malzeme başına tek tek parça listesi */
+function expandPieces(groups) {
+  const byMat = {};
+  groups.forEach(g => {
+    (byMat[g.mat] = byMat[g.mat] || []);
+    for (let i = 0; i < g.qty; i++) byMat[g.mat].push({ key: g.key, name: g.name, L: g.L, W: g.W, grain: g.grain, idx: i + 1 });
+  });
+  return byMat;
+}
+
+function planMaterials(groups) {
+  const s = getSettings();
+  const byMat = expandPieces(groups);
+  const out = [];
+  Object.keys(byMat).forEach(id => {
+    const m = mat(id);
+    if (m.type === 'sheet') out.push({ m, kind: 'sheet', nest: nestSheets(byMat[id], m, s.kerf, s.trim) });
+    else out.push({ m, kind: 'lumber', nest: nestLumber(byMat[id], m, s.kerf) });
+  });
+  return out;
+}
+
+/* ---------------- 3B izometrik çizici ---------------- */
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f))));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * parts: [{box, mat, step, ex, group}]
+ * o: {yaw (derece), pitch, step (0=tümü), explode, labels, dims, w, h, mono}
+ */
+function render3D(parts, o) {
+  o = Object.assign({ yaw: -35, pitch: 28, step: 0, explode: false, labels: false, dims: false, w: 360, h: 300, pad: 24 }, o);
+  const th = o.yaw * Math.PI / 180, ph = o.pitch * Math.PI / 180;
+  const ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(ph), sp = Math.sin(ph);
+  const P = (x, y, z) => {
+    const x1 = x * ct - y * st, y1 = x * st + y * ct;
+    return [x1, -(z * cp + y1 * sp), y1 * cp - z * sp];
+  };
+  const g = [st * cp, ct * cp, -sp]; // derinlik gradyanı (artış = uzak)
+
+  const vis = [];
+  parts.forEach((p, i) => {
+    if (o.step && p.step > o.step) return;
+    const cur = o.step && p.step === o.step;
+    let [x, y, z, dx, dy, dz] = p.box;
+    let off = [0, 0, 0];
+    if (cur && o.explode && p.ex) off = p.ex;
+    vis.push({ p, i, cur, done: o.step && p.step < o.step, min: [x + off[0], y + off[1], z + off[2]], max: [x + dx + off[0], y + dy + off[1], z + dz + off[2]], off });
+  });
+  if (!vis.length) return '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+
+  // yüzler
+  const FACES = [
+    { n: [0, 0, 1], v: (a, b) => [[a[0], a[1], b[2]], [b[0], a[1], b[2]], [b[0], b[1], b[2]], [a[0], b[1], b[2]]], f: 1.0 },
+    { n: [0, 0, -1], v: (a, b) => [[a[0], a[1], a[2]], [a[0], b[1], a[2]], [b[0], b[1], a[2]], [b[0], a[1], a[2]]], f: 0.6 },
+    { n: [0, -1, 0], v: (a, b) => [[a[0], a[1], a[2]], [b[0], a[1], a[2]], [b[0], a[1], b[2]], [a[0], a[1], b[2]]], f: 0.86 },
+    { n: [0, 1, 0], v: (a, b) => [[a[0], b[1], a[2]], [a[0], b[1], b[2]], [b[0], b[1], b[2]], [b[0], b[1], a[2]]], f: 0.8 },
+    { n: [-1, 0, 0], v: (a, b) => [[a[0], a[1], a[2]], [a[0], a[1], b[2]], [a[0], b[1], b[2]], [a[0], b[1], a[2]]], f: 0.72 },
+    { n: [1, 0, 0], v: (a, b) => [[b[0], a[1], a[2]], [b[0], b[1], a[2]], [b[0], b[1], b[2]], [b[0], a[1], b[2]]], f: 0.76 },
+  ].filter(F => F.n[0] * g[0] + F.n[1] * g[1] + F.n[2] * g[2] < 0);
+
+  let mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9;
+  vis.forEach(b => {
+    b.faces = FACES.map(F => ({ F, pts: F.v(b.min, b.max).map(q => P(q[0], q[1], q[2])) }));
+    let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+    b.faces.forEach(fc => fc.pts.forEach(q => { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); }));
+    b.sb = [bx0, by0, bx1, by1];
+    mnx = Math.min(mnx, bx0); mxx = Math.max(mxx, bx1); mny = Math.min(mny, by0); mxy = Math.max(mxy, by1);
+    const c = P((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2);
+    b.depth = c[2]; b.c = c;
+  });
+
+  // ölçü çizgileri için genel kutu (yerine oturmuş parçalar)
+  let A = [1e9, 1e9, 1e9], B = [-1e9, -1e9, -1e9];
+  parts.forEach(p => { for (let k = 0; k < 3; k++) { A[k] = Math.min(A[k], p.box[k]); B[k] = Math.max(B[k], p.box[k] + p.box[k + 3]); } });
+  const dimLines = [];
+  if (o.dims) {
+    const yN = g[1] > 0 ? A[1] : B[1], xN = g[0] > 0 ? A[0] : B[0];
+    const yF = g[1] > 0 ? B[1] : A[1];
+    dimLines.push({ a: P(A[0], yN, A[2]), b: P(B[0], yN, A[2]), v: B[0] - A[0] });
+    dimLines.push({ a: P(xN, A[1], A[2]), b: P(xN, B[1], A[2]), v: B[1] - A[1] });
+    dimLines.push({ a: P(xN, yF, A[2]), b: P(xN, yF, B[2]), v: B[2] - A[2] });
+    const cx = (mnx + mxx) / 2, cy = (mny + mxy) / 2;
+    dimLines.forEach(d => {
+      const mx = (d.a[0] + d.b[0]) / 2, my = (d.a[1] + d.b[1]) / 2;
+      let ux = d.b[0] - d.a[0], uy = d.b[1] - d.a[1];
+      const L = Math.hypot(ux, uy) || 1; let nx = -uy / L, ny = ux / L;
+      if (nx * (mx - cx) + ny * (my - cy) < 0) { nx = -nx; ny = -ny; }
+      d.n = [nx, ny];
+    });
+  }
+
+  const sw = mxx - mnx || 1, shh = mxy - mny || 1;
+  const pad = o.pad + (o.dims ? 34 : 0);
+  const sc = Math.min((o.w - 2 * pad) / sw, (o.h - 2 * pad) / shh);
+  const ox = (o.w - sw * sc) / 2 - mnx * sc, oy = (o.h - shh * sc) / 2 - mny * sc;
+  const S = q => [(q[0] * sc + ox).toFixed(1), (q[1] * sc + oy).toFixed(1)];
+
+  // ressam sıralaması (eksen ayırma + topolojik)
+  const n = vis.length, before = vis.map(() => []), indeg = new Array(n).fill(0);
+  const eps = 0.01;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = vis[i], b = vis[j];
+    if (a.sb[2] <= b.sb[0] || b.sb[2] <= a.sb[0] || a.sb[3] <= b.sb[1] || b.sb[3] <= a.sb[1]) continue;
+    let aBehind = null;
+    for (let k = 0; k < 3 && aBehind === null; k++) {
+      if (Math.abs(g[k]) < 1e-6) continue;
+      if (a.max[k] <= b.min[k] + eps) aBehind = g[k] < 0;
+      else if (b.max[k] <= a.min[k] + eps) aBehind = g[k] > 0;
+    }
+    if (aBehind === null) aBehind = a.depth > b.depth;
+    if (aBehind) { before[i].push(j); indeg[j]++; } else { before[j].push(i); indeg[i]++; }
+  }
+  const order = [], used = new Array(n).fill(false);
+  for (let c = 0; c < n; c++) {
+    let pick = -1;
+    for (let i = 0; i < n; i++) if (!used[i] && indeg[i] === 0 && (pick < 0 || vis[i].depth > vis[pick].depth)) pick = i;
+    if (pick < 0) { for (let i = 0; i < n; i++) if (!used[i] && (pick < 0 || indeg[i] < indeg[pick] || (indeg[i] === indeg[pick] && vis[i].depth > vis[pick].depth))) pick = i; }
+    used[pick] = true; order.push(pick);
+    before[pick].forEach(j => indeg[j]--);
+  }
+
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o.w} ${o.h}" width="100%" style="touch-action:none;display:block">`;
+  s += `<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b7a"/></marker></defs>`;
+  // patlatma kılavuz çizgileri
+  vis.forEach(b => {
+    if (b.cur && (b.off[0] || b.off[1] || b.off[2])) {
+      const c0 = P((b.min[0] + b.max[0]) / 2 - b.off[0], (b.min[1] + b.max[1]) / 2 - b.off[1], (b.min[2] + b.max[2]) / 2 - b.off[2]);
+      const a = S(b.c), z = S(c0);
+      s += `<line x1="${a[0]}" y1="${a[1]}" x2="${z[0]}" y2="${z[1]}" stroke="#e07b24" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#ar)"/>`;
+    }
+  });
+  order.forEach(i => {
+    const b = vis[i];
+    const base = b.cur ? '#f2a54a' : (b.done ? '#d9d4cc' : MATS[b.p.mat].color);
+    const stroke = b.cur ? '#8a4a0c' : (b.done ? '#9a9287' : '#6d5636');
+    b.faces.forEach(fc => {
+      s += `<polygon points="${fc.pts.map(q => S(q).join(',')).join(' ')}" fill="${shade(base, fc.F.f)}" stroke="${stroke}" stroke-width="0.7" stroke-linejoin="round"/>`;
+    });
+  });
+  if (o.labels) {
+    const seen = {};
+    vis.filter(b => b.cur).forEach(b => {
+      const k = b.p.group ? b.p.group.key : '';
+      const c = S(b.c);
+      const id = k + Math.round(c[0] / 30) + '_' + Math.round(c[1] / 30);
+      if (seen[id]) return; seen[id] = 1;
+      s += `<circle cx="${c[0]}" cy="${c[1]}" r="10" fill="#fff" stroke="#8a4a0c" stroke-width="1.4"/><text x="${c[0]}" y="${(+c[1] + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#8a4a0c" font-family="sans-serif">${k}</text>`;
+    });
+  }
+  dimLines.forEach(d => {
+    const off = 22, a = S(d.a), b = S(d.b);
+    const ax = +a[0] + d.n[0] * off, ay = +a[1] + d.n[1] * off, bx = +b[0] + d.n[0] * off, by = +b[1] + d.n[1] * off;
+    s += `<line x1="${a[0]}" y1="${a[1]}" x2="${ax}" y2="${ay}" stroke="#7d8b99" stroke-width="0.6"/><line x1="${b[0]}" y1="${b[1]}" x2="${bx}" y2="${by}" stroke="#7d8b99" stroke-width="0.6"/>`;
+    s += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#3d5468" stroke-width="1" marker-start="url(#ar)" marker-end="url(#ar)"/>`;
+    const tx = (ax + bx) / 2 + d.n[0] * 10, ty = (ay + by) / 2 + d.n[1] * 10 + 4;
+    s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#24384a" font-family="sans-serif" paint-order="stroke" stroke="#fff" stroke-width="3">${fmt(d.v)}</text>`;
+  });
+  return s + '</svg>';
+}
+
+/* ---------------- Levha / kereste çizimleri ---------------- */
+function renderSheet(sh, m, trim, idx) {
+  const W = 340, sc = W / m.sw, H = m.sh * sc;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 ${W + 2} ${H + 2}" width="100%" style="display:block">`;
+  s += `<rect x="0" y="0" width="${W}" height="${H}" fill="#f3e9da" stroke="#6d5636" stroke-width="1"/>`;
+  s += `<rect x="${trim * sc}" y="${trim * sc}" width="${(m.sw - 2 * trim) * sc}" height="${(m.sh - 2 * trim) * sc}" fill="url(#hatch${idx})" stroke="none"/>`;
+  s = s.replace('<rect', `<defs><pattern id="hatch${idx}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#d8c8b0" stroke-width="2"/></pattern></defs><rect`);
+  sh.strips.forEach(st => {
+    st.items.forEach(it => {
+      const x = (trim + it.x) * sc, y = (trim + st.y) * sc, w = it.len * sc, h = it.h * sc;
+      s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${MATS[m.id].color}" stroke="#6d5636" stroke-width="0.8"/>`;
+      const fs = Math.max(7, Math.min(12, Math.min(w / 4, h / 2.2)));
+      if (w > 14 && h > 9) {
+        s += `<text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + fs * 0.35).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="700" fill="#3b2a14" font-family="sans-serif">${it.p.key}</text>`;
+      }
+      if (w > 60 && h > 24) {
+        s += `<text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + fs * 0.35 + 10).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="#5a4426" font-family="sans-serif">${fmt(it.rot ? it.p.W : it.p.L)}×${fmt(it.rot ? it.p.L : it.p.W)}</text>`;
+      }
+    });
+  });
+  return s + '</svg>';
+}
+
+function renderBar(bar, m) {
+  const W = 340, sc = W / m.len, H = 26;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 ${W + 2} ${H + 2}" width="100%" style="display:block">`;
+  s += `<rect x="0" y="0" width="${W}" height="${H}" fill="#f3e9da" stroke="#6d5636"/>`;
+  bar.items.forEach(it => {
+    const x = it.x * sc, w = it.L * sc;
+    s += `<rect x="${x.toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${H}" fill="${m.color}" stroke="#6d5636" stroke-width="0.8"/>`;
+    if (w > 26) s += `<text x="${(x + w / 2).toFixed(1)}" y="${H / 2 + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#3b2a14" font-family="sans-serif">${it.p.key} ${w > 60 ? fmt(it.L) : ''}</text>`;
+  });
+  return s + '</svg>';
+}
+
+/** Levha için kesim sırası metni */
+function sheetCutSteps(sh) {
+  const lines = [];
+  sh.strips.forEach((st, i) => {
+    const parts = st.items.map(it => `${it.p.key} ${fmt(it.len)}`).join(', ');
+    lines.push(`<b>${i + 1}.</b> Boyuna <b>${fmt(st.h)} mm</b> şerit kes → enine: ${parts}`);
+    const narrow = {};
+    st.items.filter(it => it.h < st.h - 0.5).forEach(it => { (narrow[it.h] = narrow[it.h] || []).push(it.p.key); });
+    Object.keys(narrow).forEach(h => lines.push(`&nbsp;&nbsp;&nbsp;↳ ${[...new Set(narrow[h])].join(', ')} parçalarını ${fmt(+h)} mm genişliğe düzelt`));
+  });
+  return lines;
+}
+
+if (typeof module !== 'undefined') module.exports = { MATS, compile, cutSize, nestSheets, nestLumber, planMaterials, render3D, mat, fmt };
