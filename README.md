@@ -1,0 +1,1 @@
+# kendinyap-guncelleme
