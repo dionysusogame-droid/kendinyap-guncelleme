@@ -34,7 +34,9 @@ function mat(id) {
 }
 
 const r1 = v => Math.round(v * 10) / 10;
-const fmt = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : r1(v).toFixed(1)).replace('.', ',');
+/** mm değeri → cm metni (1 ondalık, virgüllü) */
+const fmt = v => { const c = Math.round(v) / 10; return (Number.isInteger(c) ? String(c) : c.toFixed(1)).replace('.', ','); };
+const cm = v => fmt(v) + ' cm';
 
 /** Parçanın kesim ölçüsü: {L, W, T} */
 function cutSize(part) {
@@ -338,12 +340,12 @@ function sheetCutSteps(sh) {
   const lines = [];
   sh.strips.forEach((st, i) => {
     const parts = st.items.map(it => `${it.p.key} ${fmt(it.len)}`).join(', ');
-    lines.push(`<b>${i + 1}.</b> Boyuna <b>${fmt(st.h)} mm</b> şerit kes → enine: ${parts}`);
+    lines.push(`<b>${i + 1}.</b> Boyuna <b>${fmt(st.h)} cm</b> şerit kes → enine: ${parts}`);
     const narrow = {};
     st.items.filter(it => it.h < st.h - 0.5).forEach(it => { (narrow[it.h] = narrow[it.h] || []).push(it.p.key); });
-    Object.keys(narrow).forEach(h => lines.push(`&nbsp;&nbsp;&nbsp;↳ ${[...new Set(narrow[h])].join(', ')} parçalarını ${fmt(+h)} mm genişliğe düzelt`));
+    Object.keys(narrow).forEach(h => lines.push(`&nbsp;&nbsp;&nbsp;↳ ${[...new Set(narrow[h])].join(', ')} parçalarını ${fmt(+h)} cm genişliğe düzelt`));
   });
   return lines;
 }
 
-if (typeof module !== 'undefined') module.exports = { MATS, compile, cutSize, nestSheets, nestLumber, planMaterials, render3D, mat, fmt };
+if (typeof module !== 'undefined') module.exports = { MATS, compile, cutSize, nestSheets, nestLumber, planMaterials, render3D, mat, fmt, cm };

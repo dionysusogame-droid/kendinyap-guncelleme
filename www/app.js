@@ -11,6 +11,8 @@ const store = {
 };
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
 const LEVEL = ['', 'Kolay', 'Orta', 'Zor'];
+const num = x => parseFloat(String(x).replace(',', '.')) || 0;
+const pval = (q, v) => q.unit ? v + ' ' + q.unit : cm(v);
 const stars = n => '<span class="lvl">' + '●'.repeat(n) + '○'.repeat(3 - n) + '</span>';
 
 /* ---------- yönlendirme ---------- */
@@ -53,7 +55,12 @@ function home() {
       return `<a class="pcard" href="#/p/${p.id}"><div class="th">${render3D(c.parts, { w: 240, h: 180, pad: 14 })}</div>
         <div class="bd"><b>${esc(p.name)}</b><small>${stars(p.level)} ${LEVEL[p.level]} · ${p.time}</small></div></a>`;
     }).join('')}</div>`;
-  view.querySelectorAll('.chip').forEach(b => b.onclick = () => { catSel = b.dataset.c; home(); });
+  view.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const bar = view.querySelector('.chips'), x = bar.scrollLeft;
+    catSel = b.dataset.c; home();
+    const nb = view.querySelector('.chips'); nb.scrollLeft = x;
+    const on = nb.querySelector('.chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
 }
 
 /* ---------- proje sayfası ---------- */
@@ -109,29 +116,29 @@ function tabGenel(t) {
     <div id="warns"></div>
     <div class="card"><h3>Ölçüleri ayarla</h3>${p.params.map(q => q.type === 'bool'
       ? `<div class="sw"><span>${q.label}</span><input type="checkbox" class="toggle" data-p="${q.id}" ${cur.params[q.id] ? 'checked' : ''}></div>`
-      : `<div class="prm"><label>${q.label}<output id="o_${q.id}">${cur.params[q.id]} ${q.unit || 'mm'}</output></label>
+      : `<div class="prm"><label>${q.label}<output id="o_${q.id}">${pval(q, cur.params[q.id])}</output></label>
          <div class="row"><input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${cur.params[q.id]}" data-p="${q.id}">
-         <input type="number" min="${q.min}" max="${q.max}" step="${q.step}" value="${cur.params[q.id]}" data-n="${q.id}"></div></div>`).join('')}
+         <input type="text" inputmode="decimal" min="${q.unit ? q.min : q.min / 10}" max="${q.unit ? q.max : q.max / 10}" step="${q.unit ? q.step : q.step / 10}" value="${q.unit ? cur.params[q.id] : fmt(cur.params[q.id])}" data-n="${q.id}"></div></div>`).join('')}
       <button class="btn ghost block" id="resetP">Varsayılan ölçülere dön</button></div>
     <div class="btnrow"><button class="btn" id="goCut">Kesim listesi</button><button class="btn" id="goAsm">Montaja başla</button></div>`;
   const redraw = bindViewer('v1', () => ({ dims: true }));
-  const warns = () => { $('#warns').innerHTML = cur.c.warnings.map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join(''); };
+  const warns = () => { const el = $('#warns'); if (!el) return; el.innerHTML = cur.c.warnings.map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join(''); };
   warns();
   let pend = 0;
   const apply = (id, v, from) => {
     const q = p.params.find(x => x.id === id);
     if (q.type !== 'bool') {
       v = Math.max(q.min, Math.min(q.max, Math.round(v / q.step) * q.step));
-      $('#o_' + id).textContent = v + ' ' + (q.unit || 'mm');
+      $('#o_' + id).textContent = pval(q, v);
       if (from !== 'r') t.querySelector(`[data-p="${id}"]`).value = v;
-      if (from !== 'n') t.querySelector(`[data-n="${id}"]`).value = v;
+      if (from !== 'n') t.querySelector(`[data-n="${id}"]`).value = q.unit ? v : fmt(v);
     }
     cur.params[id] = v;
     store.set('params.' + p.id, cur.params);
     if (!pend) pend = requestAnimationFrame(() => { pend = 0; recompute(); redraw(); warns(); });
   };
   t.querySelectorAll('input[type=range]').forEach(i => i.oninput = () => apply(i.dataset.p, +i.value, 'r'));
-  t.querySelectorAll('input[type=number]').forEach(i => i.onchange = () => apply(i.dataset.n, +i.value, 'n'));
+  t.querySelectorAll('input[data-n]').forEach(i => i.onchange = () => { const q = p.params.find(x => x.id === i.dataset.n); const v = parseFloat(String(i.value).replace(',', '.')) || 0; apply(i.dataset.n, q.unit ? v : v * 10); });
   t.querySelectorAll('.toggle').forEach(i => i.onchange = () => apply(i.dataset.p, i.checked));
   $('#resetP').onclick = () => { cur.params = defParams(p); store.del('params.' + p.id); recompute(); tabGenel(t); };
   $('#goCut').onclick = () => { cur.tab = 'kesim'; showTab(); window.scrollTo(0, 0); };
@@ -153,9 +160,9 @@ function tabMalzeme(t) {
   const hw = hardware(c.steps);
   t.innerHTML = `<div class="card"><h3>Alışveriş listesi</h3><ul class="list">
     ${plan.map(pl => pl.kind === 'sheet'
-      ? `<li><span>${esc(pl.m.name)}<br><span class="sub2">${pl.m.sw}×${pl.m.sh} mm levha</span></span><b>${pl.nest.sheets.length} levha</b></li>`
-      : `<li><span>${esc(pl.m.name)}<br><span class="sub2">${pl.m.len} mm boy</span></span><b>${pl.nest.bars.length} boy</b></li>`).join('')}
-    ${bm ? `<li><span>PVC kenar bandı (22 mm, %10 paylı)</span><b>${bm} m</b></li>` : ''}
+      ? `<li><span>${esc(pl.m.name)}<br><span class="sub2">${fmt(pl.m.sw)}×${fmt(pl.m.sh)} cm levha</span></span><b>${pl.nest.sheets.length} levha</b></li>`
+      : `<li><span>${esc(pl.m.name)}<br><span class="sub2">${fmt(pl.m.len)} cm boy</span></span><b>${pl.nest.bars.length} boy</b></li>`).join('')}
+    ${bm ? `<li><span>PVC kenar bandı (2,2 cm, %10 paylı)</span><b>${bm} m</b></li>` : ''}
     ${hw.map(([n, q]) => `<li><span>${esc(n)}</span><b>${q} adet</b></li>`).join('')}
     ${p.extras.map(e => `<li><span>${esc(e)}</span><b>1</b></li>`).join('')}
     </ul><p class="sub2" style="margin:10px 0 0">Vida adetlerine %10 yedek eklemeniz önerilir. Levha kesimini satıcıya yaptıracaksanız "Kesim Listesi" ekranını paylaşın.</p></div>
@@ -171,9 +178,9 @@ function tabKesim(t) {
   t.innerHTML = `<div class="card"><h3>Kesim listesi <span class="sub2">(${total} parça)</span></h3>
     <div class="sub2">Kesilen parçaya dokunarak işaretle: ${done}/${total}</div>
     <div class="progress"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
-    <table class="cl"><tr><th></th><th>Parça</th><th>Ölçü (mm)</th></tr>
+    <table class="cl"><tr><th></th><th>Parça</th><th>Ölçü (cm)</th></tr>
     ${c.groups.map(g => `<tr><td><span class="key">${g.key}</span></td>
-      <td><b>${esc(g.name)}</b> ×${g.qty}<br><span class="sub2">${esc(MATS[g.mat].short)}${g.band ? ' · bant ' + fmt(g.band / g.qty / 1000) + ' m/adet' : ''}</span>
+      <td><b>${esc(g.name)}</b> ×${g.qty}<br><span class="sub2">${esc(MATS[g.mat].short)}${g.band ? ' · bant ' + (g.band / g.qty / 1000).toFixed(2).replace('.', ',') + ' m/adet' : ''}</span>
         <div class="dots">${Array.from({ length: g.qty }, (_, i) => `<button class="dot ${cur.prog.cuts[g.key + i] ? 'on' : ''}" data-k="${g.key + i}">${i + 1}</button>`).join('')}</div></td>
       <td class="dim">${fmt(g.L)} × ${fmt(g.W)}<br><span class="sub2">kal. ${fmt(g.T)}</span></td></tr>`).join('')}
     </table></div>
@@ -185,7 +192,7 @@ function tabKesim(t) {
 
 function tabSema(t) {
   const s = getSettings();
-  let h = `<div class="sub2" style="margin-bottom:10px">Testere payı ${s.kerf} mm, levha kenar payı ${s.trim} mm (Ayarlar'dan değiştirilebilir). Harfler kesim listesindeki parçalardır.</div>`;
+  let h = `<div class="sub2" style="margin-bottom:10px">Testere payı ${cm(s.kerf)}, levha kenar payı ${cm(s.trim)} (Ayarlar'dan değiştirilebilir). Harfler kesim listesindeki parçalardır.</div>`;
   cur.plan.forEach(pl => {
     if (pl.kind === 'sheet') {
       pl.nest.sheets.forEach((sh, i) => {
@@ -193,8 +200,8 @@ function tabSema(t) {
           ${renderSheet(sh, pl.m, s.trim, pl.m.id + i)}<div class="cutsteps"><b>Kesim sırası</b> (önce boyuna şeritler, sonra enine):${sheetCutSteps(sh).map(l => `<div>${l}</div>`).join('')}</div></div>`;
       });
     } else {
-      h += `<div class="card sheet"><h4><span>${esc(pl.m.name)}</span><span class="sub2">${pl.nest.bars.length} boy × ${pl.m.len} mm</span></h4>
-        ${pl.nest.bars.map((b, i) => `<div style="margin:8px 0 2px" class="sub2">Boy ${i + 1} — artan ${fmt(pl.m.len - b.used)} mm</div>${renderBar(b, pl.m)}`).join('')}</div>`;
+      h += `<div class="card sheet"><h4><span>${esc(pl.m.name)}</span><span class="sub2">${pl.nest.bars.length} boy × ${cm(pl.m.len)}</span></h4>
+        ${pl.nest.bars.map((b, i) => `<div style="margin:8px 0 2px" class="sub2">Boy ${i + 1} — artan ${cm(pl.m.len - b.used)}</div>${renderBar(b, pl.m)}`).join('')}</div>`;
     }
     if (pl.nest.tooBig.length) h += `<div class="warn">⚠ ${pl.nest.tooBig.map(x => x.key).join(', ')} parçaları ${esc(pl.m.short)} ölçüsünden büyük — ek yapılmalı ya da daha büyük levha seçilmeli.</div>`;
   });
@@ -240,7 +247,7 @@ function shareText(text, title) {
 function shareProject() {
   if (!cur) return;
   const { p, c, plan, params } = cur;
-  let s = `${p.name}\n` + p.params.map(q => `${q.label}: ${q.type === 'bool' ? (params[q.id] ? 'Var' : 'Yok') : params[q.id] + ' ' + (q.unit || 'mm')}`).join(' | ') + '\n\nKESİM LİSTESİ (mm)\n';
+  let s = `${p.name}\n` + p.params.map(q => `${q.label}: ${q.type === 'bool' ? (params[q.id] ? 'Var' : 'Yok') : pval(q, params[q.id])}`).join(' | ') + '\n\nKESİM LİSTESİ (cm)\n';
   const byMat = {};
   c.groups.forEach(g => (byMat[g.mat] = byMat[g.mat] || []).push(g));
   Object.keys(byMat).forEach(m => {
@@ -248,7 +255,7 @@ function shareProject() {
     byMat[m].forEach(g => { s += `${g.key}) ${g.name}: ${g.qty} adet — ${fmt(g.L)} × ${fmt(g.W)}${g.band ? ' (bantlı)' : ''}\n`; });
   });
   s += '\nALIŞVERİŞ\n';
-  plan.forEach(pl => { s += pl.kind === 'sheet' ? `- ${pl.m.name}: ${pl.nest.sheets.length} levha\n` : `- ${pl.m.name}: ${pl.nest.bars.length} boy (${pl.m.len} mm)\n`; });
+  plan.forEach(pl => { s += pl.kind === 'sheet' ? `- ${pl.m.name}: ${pl.nest.sheets.length} levha\n` : `- ${pl.m.name}: ${pl.nest.bars.length} boy (${cm(pl.m.len)})\n`; });
   const bm = bandMeters(c.groups); if (bm) s += `- PVC kenar bandı: ${bm} m\n`;
   hardware(c.steps).forEach(([n, q]) => { s += `- ${n}: ${q} adet\n`; });
   s += '\nKendin Yap uygulaması ile hazırlandı.';
@@ -265,12 +272,12 @@ function freeCut() {
     view.innerHTML = `<div class="pad"><div class="card"><h3>Kendi parça listen</h3>
       <p class="sub2" style="margin:0 0 10px">Kendi tasarımın için parçaları gir; levhaya ya da kereste boyuna en az fireyle yerleşim ve kesim sırası çıksın.</p>
       <select class="inp" id="fm">${Object.keys(MATS).map(k => `<option value="${k}" ${k === st.mat ? 'selected' : ''}>${MATS[k].name}</option>`).join('')}</select>
-      <div class="frow ${lumber ? 'lumber' : ''} fhead" style="margin-top:10px"><span>Parça adı</span><span>Boy</span>${lumber ? '' : '<span>En</span>'}<span>Adet</span><span></span></div>
-      ${st.rows.map((r, i) => `<div class="frow ${lumber ? 'lumber' : ''}"><input data-i="${i}" data-f="n" value="${esc(r.n)}"><input type="number" data-i="${i}" data-f="L" value="${r.L}">${lumber ? '' : `<input type="number" data-i="${i}" data-f="W" value="${r.W}">`}<input type="number" data-i="${i}" data-f="q" value="${r.q}"><button class="xbtn" data-x="${i}">✕</button></div>`).join('')}
+      <div class="frow ${lumber ? 'lumber' : ''} fhead" style="margin-top:10px"><span>Parça adı</span><span>Boy cm</span>${lumber ? '' : '<span>En cm</span>'}<span>Adet</span><span></span></div>
+      ${st.rows.map((r, i) => `<div class="frow ${lumber ? 'lumber' : ''}"><input data-i="${i}" data-f="n" value="${esc(r.n)}"><input type="text" inputmode="decimal" data-i="${i}" data-f="L" value="${fmt(r.L)}">${lumber ? '' : `<input type="text" inputmode="decimal" data-i="${i}" data-f="W" value="${fmt(r.W)}">`}<input type="number" data-i="${i}" data-f="q" value="${r.q}"><button class="xbtn" data-x="${i}">✕</button></div>`).join('')}
       <div class="btnrow" style="margin-top:8px"><button class="btn ghost" id="add">+ Parça ekle</button><button class="btn" id="calc">Hesapla</button></div></div><div id="res"></div></div>`;
     $('#fm').onchange = e => { st.mat = e.target.value; store.set('free', st); draw(); };
     view.querySelectorAll('.frow input').forEach(inp => inp.onchange = () => {
-      const r = st.rows[inp.dataset.i], f = inp.dataset.f; r[f] = f === 'n' ? inp.value : Math.max(0, +inp.value); store.set('free', st);
+      const r = st.rows[inp.dataset.i], f = inp.dataset.f; r[f] = f === 'n' ? inp.value : Math.max(0, num(inp.value) * (f === 'q' ? 1 : 10)); store.set('free', st);
     });
     view.querySelectorAll('.xbtn').forEach(b => b.onclick = () => { st.rows.splice(+b.dataset.x, 1); store.set('free', st); draw(); });
     $('#add').onclick = () => { st.rows.push({ n: 'Parça ' + (st.rows.length + 1), L: 500, W: 300, q: 1 }); store.set('free', st); draw(); };
@@ -286,10 +293,10 @@ function freeCut() {
     let h = '';
     if (!pl) { $('#res').innerHTML = '<div class="empty">Parça ekleyin.</div>'; return; }
     if (pl.kind === 'sheet') {
-      h += `<div class="card"><b>${pl.nest.sheets.length} levha</b> ${esc(m.name)} (${m.sw}×${m.sh}) gerekir.</div>`;
+      h += `<div class="card"><b>${pl.nest.sheets.length} levha</b> ${esc(m.name)} (${fmt(m.sw)}×${fmt(m.sh)} cm) gerekir.</div>`;
       pl.nest.sheets.forEach((sh, i) => { h += `<div class="card sheet"><h4><span>Levha ${i + 1}</span><span class="sub2">kullanım %${Math.round(sh.eff * 100)}</span></h4>${renderSheet(sh, m, s.trim, 'f' + i)}<div class="cutsteps">${sheetCutSteps(sh).map(l => `<div>${l}</div>`).join('')}</div></div>`; });
     } else {
-      h += `<div class="card"><b>${pl.nest.bars.length} boy</b> ${esc(m.name)} (${m.len} mm) gerekir.${pl.nest.bars.map((b, i) => `<div style="margin:8px 0 2px" class="sub2">Boy ${i + 1} — artan ${fmt(m.len - b.used)} mm</div>${renderBar(b, m)}`).join('')}</div>`;
+      h += `<div class="card"><b>${pl.nest.bars.length} boy</b> ${esc(m.name)} (${cm(m.len)}) gerekir.${pl.nest.bars.map((b, i) => `<div style="margin:8px 0 2px" class="sub2">Boy ${i + 1} — artan ${cm(m.len - b.used)}</div>${renderBar(b, m)}`).join('')}</div>`;
     }
     if (pl.nest.tooBig.length) h += `<div class="warn">⚠ ${pl.nest.tooBig.map(x => x.key).join(', ')} malzeme ölçüsünden büyük.</div>`;
     h += `<div class="card"><table class="cl">${groups.map(g => `<tr><td><span class="key">${g.key}</span></td><td>${esc(g.name)} ×${g.qty}</td><td class="dim">${fmt(g.L)}${m.type === 'lumber' ? '' : ' × ' + fmt(g.W)}</td></tr>`).join('')}</table></div>`;
@@ -303,26 +310,26 @@ function settingsPage() {
   $('#title').textContent = 'Ayarlar';
   const s = getSettings();
   view.innerHTML = `<div class="pad"><div class="card"><h3>Kesim</h3>
-    <div class="setrow"><span>Testere payı (kerf)<br><span class="sub2">Daire testere ~3–4 mm</span></span><input type="number" id="kerf" value="${s.kerf}"></div>
-    <div class="setrow"><span>Levha kenar payı<br><span class="sub2">Kırık fabrika kenarı için</span></span><input type="number" id="trim" value="${s.trim}"></div></div>
+    <div class="setrow"><span>Testere payı (kerf)<br><span class="sub2">Daire testere ~0,3–0,4 cm</span></span><input type="text" inputmode="decimal" id="kerf" value="${fmt(s.kerf)}"></div>
+    <div class="setrow"><span>Levha kenar payı<br><span class="sub2">Kırık fabrika kenarı için</span></span><input type="text" inputmode="decimal" id="trim" value="${fmt(s.trim)}"></div></div>
     <div class="card"><h3>Malzeme ölçüleri</h3>
     ${Object.keys(MATS).map(k => { const m = mat(k); return m.type === 'sheet'
-      ? `<div class="setrow"><span>${esc(m.name)}</span><span class="two"><input type="number" data-k="${k}" data-f="sw" value="${m.sw}">×<input type="number" data-k="${k}" data-f="sh" value="${m.sh}"></span></div>`
-      : `<div class="setrow"><span>${esc(m.name)} boyu</span><input type="number" data-k="${k}" data-f="len" value="${m.len}"></div>`; }).join('')}
+      ? `<div class="setrow"><span>${esc(m.name)}</span><span class="two"><input type="number" data-k="${k}" data-f="sw" inputmode="decimal" value="${fmt(m.sw)}">×<input type="number" data-k="${k}" data-f="sh" inputmode="decimal" value="${fmt(m.sh)}"></span></div>`
+      : `<div class="setrow"><span>${esc(m.name)} boyu</span><input type="number" data-k="${k}" data-f="len" inputmode="decimal" value="${fmt(m.len)}"></div>`; }).join('')}
     </div>
     <div class="card"><h3>Uygulama güncellemesi</h3>
     <div class="setrow"><span>Yüklü sürüm</span><b id="verInfo">${verText()}</b></div>
     <button class="btn block" id="chkUpd" style="margin-top:10px">Güncellemeleri denetle</button></div>
     <div class="card"><h3>Veriler</h3><button class="btn ghost block" id="rst">Tüm ölçü ve ilerleme kayıtlarını sil</button></div>
-    <p class="sub2" style="text-align:center">Kendin Yap 1.0 · tüm ölçüler mm</p></div>`;
+    <p class="sub2" style="text-align:center">Kendin Yap · tüm ölçüler cm</p></div>`;
   $('#chkUpd').onclick = () => {
     if (window.Android && Android.checkUpdate) { Android.checkUpdate(); toast('Denetleniyor…'); }
     else toast('Güncelleme yalnızca telefondaki uygulamada çalışır');
   };
   const save = () => saveSettings(s);
-  $('#kerf').onchange = e => { s.kerf = Math.max(0, +e.target.value); save(); toast('Kaydedildi'); };
-  $('#trim').onchange = e => { s.trim = Math.max(0, +e.target.value); save(); toast('Kaydedildi'); };
-  view.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { s.sizes[i.dataset.k] = s.sizes[i.dataset.k] || {}; s.sizes[i.dataset.k][i.dataset.f] = Math.max(100, +i.value); save(); toast('Kaydedildi'); });
+  $('#kerf').onchange = e => { s.kerf = Math.max(0, num(e.target.value) * 10); save(); toast('Kaydedildi'); };
+  $('#trim').onchange = e => { s.trim = Math.max(0, num(e.target.value) * 10); save(); toast('Kaydedildi'); };
+  view.querySelectorAll('[data-k]').forEach(i => i.onchange = () => { s.sizes[i.dataset.k] = s.sizes[i.dataset.k] || {}; s.sizes[i.dataset.k][i.dataset.f] = Math.max(100, num(i.value) * 10); save(); toast('Kaydedildi'); });
   $('#rst').onclick = () => {
     if (!confirm('Kayıtlı tüm ölçüler ve ilerleme silinsin mi?')) return;
     Object.keys(localStorage).filter(k => k.startsWith('ky.') && k !== 'ky.settings').forEach(k => localStorage.removeItem(k));

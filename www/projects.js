@@ -1,4 +1,4 @@
-/* Kendin Yap — parametrik DIY proje kataloğu (ölçüler mm) */
+/* Kendin Yap — parametrik DIY proje kataloğu (iç hesap mm, ekranda cm) */
 'use strict';
 
 const T = 18;
@@ -34,11 +34,11 @@ const PROJECTS = [
     parts.push(part('Alt / Üst', M, [T, 0, H - T, W - 2 * T, D, T], 2, { ex: [0, 0, 160], band: W - 2 * T }));
     const iw = W - 2 * T, gap = (iw - n * T) / (n + 1);
     for (let i = 0; i < n; i++) parts.push(part('Ara bölme', M, [T + gap * (i + 1) + T * i, 0, T, T, D, H - 2 * T], 3, { ex: [0, -220, 0], band: H - 2 * T }));
-    if (gap < 120) w.push('Bölmeler arası boşluk ' + Math.round(gap) + ' mm — çok dar, bölme sayısını azaltın.');
+    if (gap < 120) w.push('Bölmeler arası boşluk ' + cm(gap) + ' — çok dar, bölme sayısını azaltın.');
     const steps = [
       { title: 'Yanları alt tablaya bağla', text: 'Alt tablayı iki yanın arasına koy, ön kenarları hizala. Her yandan 3 kılavuz delik açıp tutkal + vida ile bağla. Gönyeyi kontrol et.', hw: [[V.s450, 6]], tip: 'Sunta kenarına vida atmadan önce 3 mm kılavuz delik açmazsan levha çatlar.' },
       { title: 'Üst tablayı tak', text: 'Üst tablayı yanların arasına üstten oturt, her yandan 3 vida ile bağla. Köşegenleri ölç: iki köşegen eşitse kutu gönyededir.', hw: [[V.s450, 6]] },
-      ...(n ? [{ title: 'Ara bölmeleri yerleştir', text: `Bölmeleri öne doğru kaydırarak eşit aralıkla (${Math.round(gap)} mm) yerleştir. Alttan ve üstten 2'şer vida ile sabitle.`, hw: [[V.s450, n * 4]], tip: 'Aralık için hurda bir parçayı ölçü takozu olarak kes; tüm bölmeleri aynı takozla yerleştir.' }] : []),
+      ...(n ? [{ title: 'Ara bölmeleri yerleştir', text: `Bölmeleri öne doğru kaydırarak eşit aralıkla (${cm(gap)}) yerleştir. Alttan ve üstten 2'şer vida ile sabitle.`, hw: [[V.s450, n * 4]], tip: 'Aralık için hurda bir parçayı ölçü takozu olarak kes; tüm bölmeleri aynı takozla yerleştir.' }] : []),
       { title: 'Duvara as', text: 'Arka üst köşelere 2 gizli askı aparatı vida ile tak. Duvarda su terazisi ile işaretle, dübel çakıp asın.', hw: [[V.asma, 2], [V.dubel, 2]], tip: 'Alçıpan duvarda kelebek dübel kullan; mümkünse dikmeye denk getir.' },
     ];
     return { parts, steps, warnings: w };
@@ -68,14 +68,14 @@ const PROJECTS = [
     const z0 = B + T, z1 = H - T, gap = (z1 - z0 - n * T) / (n + 1);
     for (let i = 0; i < n; i++) parts.push(part('Raf', M, [T, 0, z0 + gap * (i + 1) + T * i, iw, D, T], 3, { ex: [0, -260, 0], band: iw }));
     if (back) parts.push(part('Arkalık', 'arkalik3', [0, D, 0, W, 3, H], 4, { ex: [0, 260, 0] }));
-    if (iw > 800) w.push('Raf açıklığı ' + iw + ' mm: kitap yükünde sehim yapar. 800 mm altı önerilir ya da ortaya dikme ekleyin.');
-    if (gap < 180) w.push('Raf arası ' + Math.round(gap) + ' mm — kitaplar için dar olabilir.');
+    if (iw > 800) w.push('Raf açıklığı ' + cm(iw) + ': kitap yükünde sehim yapar. 80 cm altı önerilir ya da ortaya dikme ekleyin.');
+    if (gap < 180) w.push('Raf arası ' + cm(gap) + ' — kitaplar için dar olabilir.');
     if (!back) w.push('Arkalıksız kitaplık yana yatabilir (çapraz esneme); arkalık önerilir.');
     const nails = Math.round((2 * (W + H) + n * W) / 120);
     const steps = [
-      { title: 'Gövdeyi kur: yanlar, taban, baza', text: `Yanları yere yatır. Bazayı öne 20 mm içeriden, tabanı ${B} mm yükseğe yerleştir. Tutkal + vida ile her iki yandan bağla.`, hw: [[V.s450, 10]], tip: 'Taban yüksekliği için 70 mm boyunda iki takoz kes; tabanı takozlara oturtarak vidala.' },
+      { title: 'Gövdeyi kur: yanlar, taban, baza', text: `Yanları yere yatır. Bazayı öne 2 cm içeriden, tabanı ${cm(B)} yükseğe yerleştir. Tutkal + vida ile her iki yandan bağla.`, hw: [[V.s450, 10]], tip: 'Taban yüksekliği için 7 cm boyunda iki takoz kes; tabanı takozlara oturtarak vidala.' },
       { title: 'Üst tablayı bağla', text: 'Üst tablayı yanların arasına oturt, her yandan 3 vida. Köşegenleri ölçerek gönyeyi kontrol et.', hw: [[V.s450, 6]] },
-      { title: 'Rafları yerleştir', text: `Raflar arası net boşluk ${Math.round(gap)} mm. Rafları önden sürerek yerleştir, her uçtan 2 vida ile sabitle. Ayarlı raf istersen vida yerine raf pimi kullan.`, hw: [[V.s450, n * 4]], tip: 'Tüm rafları aynı ölçü takozuyla yerleştirirsen aralıklar birebir eşit olur.' },
+      { title: 'Rafları yerleştir', text: `Raflar arası net boşluk ${cm(gap)}. Rafları önden sürerek yerleştir, her uçtan 2 vida ile sabitle. Ayarlı raf istersen vida yerine raf pimi kullan.`, hw: [[V.s450, n * 4]], tip: 'Tüm rafları aynı ölçü takozuyla yerleştirirsen aralıklar birebir eşit olur.' },
       ...(back ? [{ title: 'Arkalığı çivile', yaw: 145, text: 'Gövdeyi yüzüstü yatır. Önce köşegenleri eşitle, sonra arkalığı yanlara, tabana, üst tablaya ve raf arka kenarlarına 10–12 cm arayla çivile.', hw: [[V.civi, nails]], tip: 'Arkalık gövdeyi gönyeye kilitler; çivilemeden önce köşegenlerin eşit olduğundan emin ol.' }] : []),
       { title: 'Duvara sabitle', text: 'Kitaplığı yerine koy, üst arka kısmından devrilme önleyici aparat ile duvara bağla. Çocuklu evlerde bu adım zorunludur.', hw: [[V.devr, 1], [V.dubel, 2]] },
     ];
@@ -86,7 +86,7 @@ const PROJECTS = [
 {
   id: 'komodin', name: 'Çekmeceli Komodin', cat: 'Yatak Odası', level: 3, time: '6–8 saat',
   desc: 'Bazalı gövde, taşmalı üst tabla, teleskopik raylı çekmece ve altta açık raf. Çekmece ölçüleri ray boyuna göre otomatik hesaplanır.',
-  tools: [...BASE_TOOLS, ...SHEET_TOOLS, 'Çekiç', '35 mm ölçü takozu (ray hizası için)'],
+  tools: [...BASE_TOOLS, ...SHEET_TOOLS, 'Çekiç', '3,5 cm ölçü takozu (ray hizası için)'],
   extras: ['Ahşap tutkalı (D3)', 'Zımpara kağıdı 120'],
   params: [
     { id: 'W', label: 'Genişlik', min: 380, max: 650, step: 10, def: 450 },
@@ -126,15 +126,15 @@ const PROJECTS = [
       const fw = iw - 4, fh = dh - 4;
       parts.push(part('Çekmece klapası', M, [T + 2, 0, zd + T + 2, fw, T, fh], 6, { ex: [0, -220, 0], band: 2 * (fw + fh) }));
       steps2 = [
-        { title: 'Çekmece kutusunu topla', text: `Kutu dış ölçüsü ${bw} × ${Ls} × ${bh} mm. Ön ve arka parçaları yanların arasına vidala, sonra tabanı alttan çivile — çivilemeden önce köşegenleri eşitle.`, hw: [[V.s450, 8], [V.civi, 16]], tip: `Teleskopik ray her yanda 12,5–13 mm boşluk ister; kutu genişliği tam ${bw} mm olmalı.` },
-        { title: 'Rayları ve klapayı tak', text: `${Ls} mm rayların gövde tarafını yanlara ara rafın ${15} mm üstüne hizalayarak vidala, kutu tarafını çekmeceye tak. Klapayı içeriden 4 adet kısa vida ile bağla; etrafında 2 mm eşit boşluk kalsın. Kulpu tak.`, hw: [[`Teleskopik çekmece rayı ${Ls} mm (çift)`, 1], [V.s416, 12], [V.kulp, 1]], tip: 'Klapayı bağlamadan önce çift taraflı bantla tuttur, boşlukları ayarla, sonra çekmeceyi açıp içeriden vidala.' },
+        { title: 'Çekmece kutusunu topla', text: `Kutu dış ölçüsü ${fmt(bw)} × ${fmt(Ls)} × ${fmt(bh)} cm. Ön ve arka parçaları yanların arasına vidala, sonra tabanı alttan çivile — çivilemeden önce köşegenleri eşitle.`, hw: [[V.s450, 8], [V.civi, 16]], tip: `Teleskopik ray her yanda 1,25–1,3 cm boşluk ister; kutu genişliği tam ${cm(bw)} olmalı.` },
+        { title: 'Rayları ve klapayı tak', text: `${cm(Ls)} rayların gövde tarafını yanlara ara rafın 1,5 cm üstüne hizalayarak vidala, kutu tarafını çekmeceye tak. Klapayı içeriden 4 adet kısa vida ile bağla; etrafında 0,2 cm eşit boşluk kalsın. Kulpu tak.`, hw: [[`Teleskopik çekmece rayı ${cm(Ls)} (çift)`, 1], [V.s416, 12], [V.kulp, 1]], tip: 'Klapayı bağlamadan önce çift taraflı bantla tuttur, boşlukları ayarla, sonra çekmeceyi açıp içeriden vidala.' },
       ];
     }
     const steps = [
-      { title: 'Gövde: yanlar, taban, baza', text: 'Bazayı ön kenara sıfır, tabanı 60 mm yükseğe yerleştir. Tutkal + vida ile bağla.', hw: [[V.s450, 10]] },
-      { title: drawer ? 'Çekmece altı rafını tak' : 'Ara rafı tak', text: drawer ? `Ara rafın üst yüzü üst kenardan ${dh} mm aşağıda olmalı (çekmece boşluğu). Her yandan 3 vida.` : 'Ara rafı gövdenin ortasına yerleştir, her yandan 3 vida.', hw: [[V.s450, 6]] },
+      { title: 'Gövde: yanlar, taban, baza', text: 'Bazayı ön kenara sıfır, tabanı 6 cm yükseğe yerleştir. Tutkal + vida ile bağla.', hw: [[V.s450, 10]] },
+      { title: drawer ? 'Çekmece altı rafını tak' : 'Ara rafı tak', text: drawer ? `Ara rafın üst yüzü üst kenardan ${cm(dh)} aşağıda olmalı (çekmece boşluğu). Her yandan 3 vida.` : 'Ara rafı gövdenin ortasına yerleştir, her yandan 3 vida.', hw: [[V.s450, 6]] },
       { title: 'Arkalığı çivile', yaw: 145, text: 'Gövdeyi yüzüstü yatır, köşegenleri eşitle ve arkalığı 10 cm arayla çivile.', hw: [[V.civi, Math.round((2 * (W + sh) + W) / 100)]] },
-      { title: 'Üst tablayı bağla', text: 'Üst tabla önden ve yanlardan 10 mm taşar. Gövdeyi ters çevirip tablanın üzerine ortala; yanların içinden L köşebentle bağla (tabla yüzünde vida başı görünmez).', hw: [[V.lk, 4], [V.s416, 8]] },
+      { title: 'Üst tablayı bağla', text: 'Üst tabla önden ve yanlardan 1 cm taşar. Gövdeyi ters çevirip tablanın üzerine ortala; yanların içinden L köşebentle bağla (tabla yüzünde vida başı görünmez).', hw: [[V.lk, 4], [V.s416, 8]] },
       ...steps2,
       { title: 'Ayaklar ve son kontrol', text: 'Bazanın altına keçe pabuçları yapıştır. Çekmece rahat açılıp kapanıyor mu kontrol et.', hw: [[V.ayak, 4]] },
     ];
@@ -173,13 +173,13 @@ const PROJECTS = [
       } else parts.push(part('Raf', M, [T, 0, z, iw, dd, T], 2, { ex: [0, -220, 0], band: iw }));
     }
     parts.push(part('Oturak tablası', M, [-o, -o, sh, W + 2 * o, D + o, T], mid ? 4 : 3, { ex: [0, 0, 180], band: 2 * (W + 2 * o) + 2 * (D + o) }));
-    if (!mid && iw > 900) w.push('Oturak 900 mm üstü açıklıkta esner; orta dikme açın.');
-    if (gap < 110) w.push('Raf arası ' + Math.round(gap) + ' mm — spor ayakkabı için dar.');
+    if (!mid && iw > 900) w.push('Oturak 90 cm üstü açıklıkta esner; orta dikme açın.');
+    if (gap < 110) w.push('Raf arası ' + cm(gap) + ' — spor ayakkabı için dar.');
     const steps = [
-      { title: 'Gövde: yanlar, taban, arka kuşak', text: 'Tabanı yerden 40 mm yükseğe yerleştir (yanlar ayak görevi görür). Arka kuşağı üst arka köşeye koy. Hepsini tutkal + vida ile bağla.', hw: [[V.s450, 10]] },
+      { title: 'Gövde: yanlar, taban, arka kuşak', text: 'Tabanı yerden 4 cm yükseğe yerleştir (yanlar ayak görevi görür). Arka kuşağı üst arka köşeye koy. Hepsini tutkal + vida ile bağla.', hw: [[V.s450, 10]] },
       ...(mid ? [{ title: 'Orta dikmeyi tak', text: 'Dikmeyi tabanın tam ortasına koy (iki göz eşit). Tabandan alttan 2 vida, arka kuşaktan 1 vida ile bağla.', hw: [[V.s450, 3]] }] : []),
-      { title: 'Rafları yerleştir', text: `Raflar arası net boşluk ${Math.round(gap)} mm. Rafları yanlardan ve dikmeden vidala.`, hw: [[V.s450, n * (mid ? 8 : 4)]] },
-      { title: 'Oturak tablasını bağla', text: 'Oturak her yönden 15 mm taşar (arka hariç, duvara yaslanır). İçeriden L köşebentlerle bağla; oturma yükü için en az 6 köşebent.', hw: [[V.lk, 6], [V.s416, 12]], tip: 'Oturak üstünde vida başı kalmaz; misafirin kıyafeti takılmaz.' },
+      { title: 'Rafları yerleştir', text: `Raflar arası net boşluk ${cm(gap)}. Rafları yanlardan ve dikmeden vidala.`, hw: [[V.s450, n * (mid ? 8 : 4)]] },
+      { title: 'Oturak tablasını bağla', text: 'Oturak her yönden 1,5 cm taşar (arka hariç, duvara yaslanır). İçeriden L köşebentlerle bağla; oturma yükü için en az 6 köşebent.', hw: [[V.lk, 6], [V.s416, 12]], tip: 'Oturak üstünde vida başı kalmaz; misafirin kıyafeti takılmaz.' },
     ];
     return { parts, steps, warnings: w };
   },
@@ -209,11 +209,11 @@ const PROJECTS = [
     parts.push(part('Taban kirişi', 'cam20x45', [t + k, Wd - 2 * t, 0, cl, t, k], 3, { ex: [0, 0, -100] }));
     const ns = Math.max(2, Math.floor((cl + 10) / (b + 10))), g = (cl - ns * b) / (ns - 1);
     for (let i = 0; i < ns; i++) parts.push(part('Taban tahtası', 'cam20x95', [t + k + i * (b + g), t, k, b, Wd - 2 * t, t], 3, { ex: [0, 0, 160] }));
-    if (L > 1200) w.push('1200 mm üstü uzunlukta toprak basıncı uzun kenarı şişirebilir; ortaya ek bir dikme koyun.');
+    if (L > 1200) w.push('120 cm üstü uzunlukta toprak basıncı uzun kenarı şişirebilir; ortaya ek bir dikme koyun.');
     const steps = [
-      { title: 'Uç panellerini hazırla', text: `Her uçta ${rows} kısa tahtayı iki köşe dikmesine diz; dikmelerin dış yüzü tahtanın iç yüzüne, yan kenarları 20 mm içeride olacak. Her tahta ucuna 2 vida.`, hw: [[V.a440, rows * 8]], tip: 'Uç kesimlerine vidadan önce kılavuz delik aç; çam ucu kolay yarılır.' },
+      { title: 'Uç panellerini hazırla', text: `Her uçta ${rows} kısa tahtayı iki köşe dikmesine diz; dikmelerin dış yüzü tahtanın iç yüzüne, yan kenarları 2 cm içeride olacak. Her tahta ucuna 2 vida.`, hw: [[V.a440, rows * 8]], tip: 'Uç kesimlerine vidadan önce kılavuz delik aç; çam ucu kolay yarılır.' },
       { title: 'Uzun tahtaları bağla', text: 'İki uç panelini dik tut, uzun tahtaları sırayla alttan yukarı vidala. Uzun tahta uçları kısa tahtaların dış yüzünü örter.', hw: [[V.a440, rows * 8]] },
-      { title: 'Taban kirişleri ve tahtaları', text: `Kirişleri uzun kenarların iç alt kısmına vidala. ${ns} taban tahtasını kirişlerin üstüne ~${Math.round(g)} mm aralıkla diz (su tahliyesi).`, hw: [[V.a440, 8 + ns * 2]] },
+      { title: 'Taban kirişleri ve tahtaları', text: `Kirişleri uzun kenarların iç alt kısmına vidala. ${ns} taban tahtasını kirişlerin üstüne ~${cm(g)} aralıkla diz (su tahliyesi).`, hw: [[V.a440, 8 + ns * 2]] },
       { title: 'Koruma ve astar', text: 'Tüm yüzeyleri zımparala, dış cephe ahşap koruyucu sür. İçine jeotekstil ya da delikli naylon zımbala (toprak tahtaya temas etmesin).', hw: [] },
     ];
     return { parts, steps, warnings: w };
@@ -244,8 +244,8 @@ const PROJECTS = [
     parts.push(part('Oturak', 'kontra18', [0, 0, lh, S, S, 18], 3, { ex: [0, 0, 180] }));
     if (H / S > 2) w.push('Yükseklik/taban oranı yüksek; devrilmeye karşı oturağı büyütün ya da ayakları dışa açın.');
     const steps = [
-      { title: 'Yan çerçeveleri topla (2 adet)', text: 'İki ayağı paralel yatır. Kuşağı üst uca, alt bağlantıyı ' + zs + ' mm yüksekliğe, dış yüzler ayak dış yüzüyle hizalı koy. Tutkal + her uçta 2 vida.', hw: [[V.a450, 16]], tip: 'Gizli vida aparatın varsa vidaları kuşağın iç yüzünden at; dışta vida görünmez.' },
-      { title: 'Çerçeveleri birleştir', text: 'İki yan çerçeveyi ön/arka kuşak ve alt bağlantılarla birleştir. Alt bağlantılar yan bağlantılardan 60 mm yukarıda — vidalar çakışmaz.', hw: [[V.a450, 16]] },
+      { title: 'Yan çerçeveleri topla (2 adet)', text: 'İki ayağı paralel yatır. Kuşağı üst uca, alt bağlantıyı ' + cm(zs) + ' yüksekliğe, dış yüzler ayak dış yüzüyle hizalı koy. Tutkal + her uçta 2 vida.', hw: [[V.a450, 16]], tip: 'Gizli vida aparatın varsa vidaları kuşağın iç yüzünden at; dışta vida görünmez.' },
+      { title: 'Çerçeveleri birleştir', text: 'İki yan çerçeveyi ön/arka kuşak ve alt bağlantılarla birleştir. Alt bağlantılar yan bağlantılardan 6 cm yukarıda — vidalar çakışmaz.', hw: [[V.a450, 16]] },
       { title: 'Oturağı tak', text: 'Oturağın kenarlarını zımpara ile yuvarlat. Taburenin üzerine ortala, kuşakların içinden 4 L köşebentle bağla.', hw: [[V.lk, 4], [V.s416, 8], [V.ayak, 4]] },
     ];
     return { parts, steps, warnings: w };
@@ -278,12 +278,12 @@ const PROJECTS = [
     [[a, a], [L - a - b, a], [a, Wd - 2 * a], [L - a - b, Wd - 2 * a]].forEach(([x, y]) => parts.push(part('Ayak', 'cam45x95', [x, y, 0, b, a, H - tt], 3, { ex: [0, 0, 0] })));
     parts.push(part('Tabla', 'kontra18', [0, 0, H - tt, L, Wd, tt], 4, { ex: [0, 0, 200] }));
     if (shelf) parts.push(part('Alt raf', 'kontra18', [a + b, 0, zl + b, L - 2 * (a + b), Wd, tt], 5, { ex: [0, -260, 0] }));
-    if (L > 2440) w.push('Tabla tek kontrplaktan çıkmaz (2440 mm).');
+    if (L > 2440) w.push('Tabla tek kontrplaktan çıkmaz (244 cm).');
     const joints = (2 + m) * 4;
     const steps = [
       { title: 'Üst çerçeveyi kur', text: `Uzun kirişlerin arasına ${2 + m} kısa kiriş koy (uçlarda ve aralıklı). Her birleşime 2 adet 5×70 vida + tutkal.`, hw: [[V.a570, joints]], tip: 'Düz bir zeminde kur; çerçeve çarpık olursa tabla oturmaz.' },
       { title: 'Alt çerçeveyi kur', text: 'Aynı çerçeveyi alt raf için tekrar et.', hw: [[V.a570, joints]] },
-      { title: 'Ayakları bağla', text: `Üst çerçeveyi ters çevir. Ayakları iç köşelere oturt, her çerçeveye 4'er vida. Sonra alt çerçeveyi yerden ${zl} mm yükseğe kaldırıp ayaklara vidala.`, hw: [[V.a570, 32]], tip: 'Alt çerçeveyi 150 mm takozların üstüne oturtarak vidalarsan dört köşe aynı yükseklikte olur.' },
+      { title: 'Ayakları bağla', text: `Üst çerçeveyi ters çevir. Ayakları iç köşelere oturt, her çerçeveye 4'er vida. Sonra alt çerçeveyi yerden ${cm(zl)} yükseğe kaldırıp ayaklara vidala.`, hw: [[V.a570, 32]], tip: 'Alt çerçeveyi 15 cm takozların üstüne oturtarak vidalarsan dört köşe aynı yükseklikte olur.' },
       { title: 'Tablayı vidala', text: 'Tablayı çerçevenin üstüne hizala; kirişlere 20 cm arayla havşalı vida at. Vida başları yüzeyin altında kalsın.', hw: [[V.a450, Math.round(2 * L / 200 + (2 + m) * 3)]] },
       ...(shelf ? [{ title: 'Alt rafı yerleştir', text: 'Alt raf ayakların arasına oturur; alt çerçeveye 25 cm arayla vidala.', hw: [[V.a440, Math.round(2 * L / 250 + 4)]] }] : []),
     ];
@@ -316,12 +316,12 @@ const PROJECTS = [
       parts.push(part('Alt raf', 'kontra18', [i + k, i, 100 + k, ax, Wd - 2 * i, 18], 3, { ex: [0, 0, 160] }));
     }
     parts.push(part('Tabla', 'kontra18', [0, 0, lh, L, Wd, 18], shelf ? 4 : 3, { ex: [0, 0, 200] }));
-    if (ax > 1100) w.push('Uzun kuşak 1100 mm üstü; tabla ortasına bir kısa kuşak ekleyin.');
+    if (ax > 1100) w.push('Uzun kuşak 110 cm üstü; tabla ortasına bir kısa kuşak ekleyin.');
     const steps = [
       { title: 'Yan çerçeveleri topla', text: 'Her yanda 2 ayak + 1 kısa kuşak. Kuşak dış yüzü ayak dış yüzüyle hizalı, üst kenarı ayak ucuyla aynı seviyede. Her uca 2 vida + tutkal.', hw: [[V.a450, 8]] },
       { title: 'Uzun kuşakları bağla', text: 'İki yan çerçeveyi uzun kuşaklarla birleştir. Köşegenleri ölçerek gönyeyi kontrol et.', hw: [[V.a450, 8]] },
-      ...(shelf ? [{ title: 'Alt rafı kur', text: 'Raf taşıyıcı çıtaları yerden 100 mm yüksekliğe, ayakların arasına vidala. Alt rafı üzerine oturtup alttan çıtaya vidala.', hw: [[V.a450, 4], [V.s416, 8]] }] : []),
-      { title: 'Tablayı bağla', text: 'Tablayı ters çevirip üzerine iskeleti ortala (her yönden 30 mm taşma). Kuşakların iç yüzünden 8 tipi bağlantı sacları ile bağla — ahşap mevsimle oynarken tabla çatlamaz.', hw: [[V.sekiz, 6], [V.s416, 12]] },
+      ...(shelf ? [{ title: 'Alt rafı kur', text: 'Raf taşıyıcı çıtaları yerden 10 cm yüksekliğe, ayakların arasına vidala. Alt rafı üzerine oturtup alttan çıtaya vidala.', hw: [[V.a450, 4], [V.s416, 8]] }] : []),
+      { title: 'Tablayı bağla', text: 'Tablayı ters çevirip üzerine iskeleti ortala (her yönden 3 cm taşma). Kuşakların iç yüzünden 8 tipi bağlantı sacları ile bağla — ahşap mevsimle oynarken tabla çatlamaz.', hw: [[V.sekiz, 6], [V.s416, 12]] },
       { title: 'Son işlemler', text: 'Tüm köşeleri 180 kum zımpara ile yuvarlat, 2 kat yağ ya da vernik uygula. Ayak altlarına keçe yapıştır.', hw: [[V.ayak, 4]] },
     ];
     return { parts, steps, warnings: w };
