@@ -114,3 +114,7 @@ ul.list li.done span { text-decoration: line-through; color: var(--mute); }
 #updBanner span { flex: 1; }
 #updBanner .xbtn { width: 34px; }
 body.sub #updBanner { bottom: 12px; }
+.view3d .svgwrap { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.pcard .th svg { pointer-events: none; }
+.view3d .rot.left { left: 8px; right: auto; bottom: auto; top: 8px; flex-direction: column; }
+.view3d .rot.left .rbtn { width: 34px; height: 34px; font-size: 14px; }

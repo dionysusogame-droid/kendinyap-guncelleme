@@ -259,7 +259,7 @@ function render3D(parts, o) {
     before[pick].forEach(j => indeg[j]--);
   }
 
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o.w} ${o.h}" width="100%" style="touch-action:none;display:block">`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o.w} ${o.h}" width="100%" style="display:block">`;
   s += `<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b7a"/></marker></defs>`;
   // patlatma kılavuz çizgileri
   vis.forEach(b => {

@@ -79,7 +79,8 @@ function showTab() {
 
 function viewer3D(id, opts) {
   return `<div class="view3d" id="${id}"><div class="svgwrap">${render3D(cur.c.parts, Object.assign({ yaw: cur.yaw, pitch: cur.pitch, w: 360, h: 300 }, opts))}</div>
-    <span class="hint">Döndürmek için sürükle</span>
+    <span class="hint">Döndürmek için yana sürükle</span>
+    <div class="rot left"><button class="rbtn" data-p="12">&#9650;</button><button class="rbtn" data-p="-12">&#9660;</button></div>
     <div class="rot"><button class="rbtn" data-r="-30">&#8634;</button><button class="rbtn" data-r="30">&#8635;</button></div></div>`;
 }
 function bindViewer(id, optsFn) {
@@ -91,12 +92,12 @@ function bindViewer(id, optsFn) {
   wrap.addEventListener('pointermove', e => {
     if (!drag) return;
     cur.yaw = drag.yaw - (e.clientX - drag.x) * 0.6;
-    cur.pitch = Math.max(5, Math.min(80, drag.pitch + (e.clientY - drag.y) * 0.4));
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); });
   });
   const end = () => { drag = null; };
   wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end);
-  el.querySelectorAll('.rbtn').forEach(b => b.onclick = () => { cur.yaw -= +b.dataset.r; redraw(); });
+  el.querySelectorAll('.rbtn[data-r]').forEach(b => b.onclick = () => { cur.yaw -= +b.dataset.r; redraw(); });
+  el.querySelectorAll('.rbtn[data-p]').forEach(b => b.onclick = () => { cur.pitch = Math.max(5, Math.min(80, cur.pitch + +b.dataset.p)); redraw(); });
   return redraw;
 }
 

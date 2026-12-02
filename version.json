@@ -1,8 +1,8 @@
 {
-  "web": 2,
+  "web": 3,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "1.2: alt gezinme \u00e7ubu\u011fu d\u00fczeltmesi",
+  "notes": "Kayd\u0131rma tak\u0131lmas\u0131 d\u00fczeltildi",
   "files": ["app.js", "engine.js", "index.html", "projects.js", "style.css", "version.txt"]
 }
