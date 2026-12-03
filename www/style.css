@@ -135,3 +135,20 @@ body.sub #updBanner { bottom: 12px; }
 .fav { border: 1px solid var(--wood); background: #fff; color: var(--wood-d); border-radius: 16px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
 .fav.on { background: var(--wood); color: #fff; }
 .chip.lvc8.on { background: #b23b5e; border-color: #b23b5e; }
+
+/* ---------- geniş ekran / masaüstü ---------- */
+@media (min-width: 900px) {
+  main { max-width: 1240px; }
+  .gl { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .gl-l { position: sticky; top: 112px; }
+  .view3d svg { max-height: calc(100vh - 210px); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+  .tabs { justify-content: center; }
+  .tabs button { flex: 0 0 auto; padding: 14px 26px; }
+  #tab .card, .sheet { break-inside: avoid; }
+  .hero, .search, .chips, .count { max-width: 1240px; }
+}
+body.desktop .pcard { transition: transform .15s, box-shadow .15s; }
+body.desktop .pcard:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(60,40,10,.16); }
+body.desktop .view3d .svgwrap { cursor: grab; }
+body.desktop button, body.desktop .chip, body.desktop a { cursor: pointer; }

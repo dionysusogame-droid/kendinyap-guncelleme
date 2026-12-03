@@ -1,8 +1,8 @@
 {
-  "web": 7,
+  "web": 8,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "70 proje, maliyet hesab\u0131, favoriler",
+  "notes": "Geni\u015f ekran d\u00fczeni (masa\u00fcst\u00fc s\u00fcr\u00fcm\u00fc)",
   "files": ["app.js", "engine.js", "index.html", "projects.js", "projects2.js", "projects3.js", "projects4.js", "style.css", "version.txt"]
 }

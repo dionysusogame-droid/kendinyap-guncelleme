@@ -135,7 +135,7 @@ function bindViewer(id, optsFn) {
 function tabGenel(t) {
   const p = cur.p;
   cur.yaw = -35; cur.pitch = 28; cur.lastStep = 0;
-  t.innerHTML = `${viewer3D('v1', { dims: true })}
+  t.innerHTML = `<div class="gl"><div class="gl-l">${viewer3D('v1', { dims: true })}</div><div class="gl-r">
     <div class="meta"><button class="fav ${favs().includes(p.id) ? 'on' : ''}" id="favBtn">${favs().includes(p.id) ? '♥ Favoride' : '♡ Favorilere ekle'}</button><span>${badge(p.level)}</span>${p.src === 'ozel' ? '<span class="ozel2">★ Kendin Yap özel tasarımı</span>' : ''}<span>⏱ ${p.time}</span><span>${esc(p.cat)}</span></div>
     <p style="margin:0 0 12px">${esc(p.desc)}</p>
     <div id="warns"></div>
@@ -145,7 +145,7 @@ function tabGenel(t) {
          <div class="row"><input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${cur.params[q.id]}" data-p="${q.id}">
          <input type="text" inputmode="decimal" min="${q.unit ? q.min : q.min / 10}" max="${q.unit ? q.max : q.max / 10}" step="${q.unit ? q.step : q.step / 10}" value="${q.unit ? cur.params[q.id] : fmt(cur.params[q.id])}" data-n="${q.id}"></div></div>`).join('')}
       <button class="btn ghost block" id="resetP">Varsayılan ölçülere dön</button></div>
-    <div class="btnrow"><button class="btn" id="goCut">Kesim listesi</button><button class="btn" id="goAsm">Montaja başla</button></div>`;
+    <div class="btnrow"><button class="btn" id="goCut">Kesim listesi</button><button class="btn" id="goAsm">Montaja başla</button></div></div></div>`;
   const redraw = bindViewer('v1', () => ({ dims: true }));
   const warns = () => { const el = $('#warns'); if (!el) return; el.innerHTML = cur.c.warnings.map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join(''); };
   warns();
@@ -260,15 +260,15 @@ function tabMontaj(t) {
   c.parts.filter(x => x.step === cur.step).forEach(x => { newp[x.group.key] = newp[x.group.key] || { g: x.group, n: 0 }; newp[x.group.key].n++; });
   t.innerHTML = `<div class="stepnav"><button class="btn ghost" id="prv" ${cur.step === 1 ? 'disabled' : ''}>‹ Önceki</button>
       <div class="num">Adım ${cur.step} / ${N}</div><button class="btn" id="nxt">${cur.step === N ? 'Bitir ✓' : 'Sonraki ›'}</button></div>
-    ${viewer3D('v2', { step: cur.step, explode: cur.explode, labels: true })}
-    <div class="sw" style="margin:-4px 0 8px"><span>Patlatılmış görünüm</span><input type="checkbox" class="toggle" id="exp" ${cur.explode ? 'checked' : ''}></div>
+    <div class="gl"><div class="gl-l">${viewer3D('v2', { step: cur.step, explode: cur.explode, labels: true })}
+    <div class="sw" style="margin:-4px 0 8px"><span>Patlatılmış görünüm</span><input type="checkbox" class="toggle" id="exp" ${cur.explode ? 'checked' : ''}></div></div><div class="gl-r">
     <div class="card"><h3>${cur.step}. ${esc(st.title)}</h3><div>${esc(st.text)}</div>
       ${Object.keys(newp).length ? `<div class="newparts">${Object.values(newp).map(o => `<span><b>${o.g.key}</b> ${esc(o.g.name)} ×${o.n}</span>`).join('')}</div>` : ''}
       ${st.hw && st.hw.length ? `<div class="hwlist">${st.hw.map(([n, q]) => `<div><span>${esc(n)}</span><b>${q}</b></div>`).join('')}</div>` : ''}
       ${st.tip ? `<div class="tip">💡 ${esc(st.tip)}</div>` : ''}
       <div class="sw" style="margin-top:10px"><span>Bu adımı tamamladım</span><input type="checkbox" class="toggle" id="sdone" ${cur.prog.steps[cur.step] ? 'checked' : ''}></div>
     </div>
-    <div class="stepdots">${c.steps.map((_, i) => `<i class="${i + 1 === cur.step ? 'on' : ''} ${cur.prog.steps[i + 1] ? 'ok' : ''}"></i>`).join('')}</div>`;
+    <div class="stepdots">${c.steps.map((_, i) => `<i class="${i + 1 === cur.step ? 'on' : ''} ${cur.prog.steps[i + 1] ? 'ok' : ''}"></i>`).join('')}</div></div></div>`;
   bindViewer('v2', () => ({ step: cur.step, explode: cur.explode, labels: true }));
   $('#prv').onclick = () => { cur.step--; tabMontaj(t); };
   $('#nxt').onclick = () => {
@@ -282,7 +282,7 @@ function tabMontaj(t) {
 
 /* ---------- paylaşım ---------- */
 function shareText(text, title) {
-  if (window.Android && Android.share) { Android.share(title || 'Kendin Yap', text); return; }
+  if (window.Android && Android.share) { Android.share(title || 'Kendin Yap', text); if (Android.desktop) toast('Liste panoya kopyalandı — WhatsApp\'a yapıştırabilirsin'); return; }
   if (navigator.share) { navigator.share({ title, text }).catch(() => {}); return; }
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Panoya kopyalandı'));
 }
@@ -386,7 +386,7 @@ function settingsPage() {
 
 /* ---------- güncelleme (Android köprüsünden gelir) ---------- */
 function appInfo() { try { return window.Android && Android.info ? JSON.parse(Android.info()) : null; } catch (e) { return null; } }
-function verText() { const i = appInfo(); return i ? `Uygulama ${i.native} · İçerik ${i.web}` : 'Tarayıcı önizleme'; }
+function verText() { const i = appInfo(); return i ? `${i.desktop ? 'Masaüstü' : 'Uygulama'} ${i.native} · İçerik ${i.web}` : 'Tarayıcı önizleme'; }
 function banner(html) {
   let b = $('#updBanner');
   if (!b) { b = document.createElement('div'); b.id = 'updBanner'; document.body.appendChild(b); }
@@ -402,8 +402,13 @@ window.kyUpdate = function (u) {
     const b = banner(`<span>Yeni uygulama sürümü var. İndirip mevcut uygulamanın üstüne kurun.</span><button class="btn" id="apkDl">İndir</button><button class="xbtn" id="apkX">✕</button>`);
     $('#apkDl').onclick = () => { if (u.apkUrl) Android.openUrl(u.apkUrl); };
     $('#apkX').onclick = () => { b.hidden = true; };
+  } else if (u.state === 'desktop') {
+    const b = banner(`<span>Yeni masaüstü sürümü var. İndirip kurun.</span><button class="btn" id="apkDl">İndir</button><button class="xbtn" id="apkX">✕</button>`);
+    $('#apkDl').onclick = () => { if (u.desktopUrl) Android.openUrl(u.desktopUrl); };
+    $('#apkX').onclick = () => { b.hidden = true; };
   } else if (u.state === 'none') toast('Uygulama güncel');
   else if (u.state === 'error') toast('Güncelleme denetlenemedi (internet?)');
 };
 
+if (window.Android && Android.desktop) document.body.classList.add('desktop');
 route();
