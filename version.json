@@ -1,8 +1,8 @@
 {
-  "web": 8,
+  "web": 9,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "Geni\u015f ekran d\u00fczeni (masa\u00fcst\u00fc s\u00fcr\u00fcm\u00fc)",
-  "files": ["app.js", "engine.js", "index.html", "projects.js", "projects2.js", "projects3.js", "projects4.js", "style.css", "version.txt"]
+  "notes": "Yeni proje: D\u00f6ner Kollu Havluluk",
+  "files": ["app.js", "engine.js", "index.html", "projects.js", "projects2.js", "projects3.js", "projects4.js", "projects5.js", "style.css", "version.txt"]
 }

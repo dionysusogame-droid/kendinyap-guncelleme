@@ -13,6 +13,7 @@ const MATS = {
   cam45x45: { name: 'Çam kadron 45×45', short: 'Kadron 45×45', type: 'lumber', a: 45, b: 45, len: 3000, color: '#dcb173' },
   cam20x140: { name: 'Çam tahta 20×140', short: 'Tahta 20×140', type: 'lumber', a: 20, b: 140, len: 3000, color: '#e6c287' },
   cam70x70: { name: 'Çam kadron 70×70', short: 'Kadron 70×70', type: 'lumber', a: 70, b: 70, len: 3000, color: '#d8ab6c' },
+  kavela35: { name: 'Ahşap yuvarlak çubuk Ø35 (kayın)', short: 'Yuvarlak çubuk Ø35', type: 'lumber', a: 35, b: 35, len: 1000, color: '#e6c48e' },
   cam45x95: { name: 'Çam kalas 45×95', short: 'Kalas 45×95', type: 'lumber', a: 45, b: 95, len: 3000, color: '#d4a868' },
 };
 
