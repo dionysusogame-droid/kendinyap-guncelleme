@@ -30,15 +30,12 @@ YouTube, Pinterest ve Play Store sayfaları doğrudan açılmayabilir; o zaman a
 ## Sıradaki fikirler
 - Çocuk bahçe oyun evi
 - Kapı arkası sığ raf
-- Köşe mutfak alt dolabı, çöp kovalı çekmeceli alt dolap
-- Vestiyer (kapaklı + askılı portmanto dolabı)
+- Köşe mutfak alt dolabı
 - Döner tepsili (lazy susan) garaj dolabı
-- Mobil gönye testere tezgahı (açılır kanatlı)
-- Çocuk oyun mutfağı
-- Çekmeceli yatak altı depolama kutusu
 - Vitrin (cam kapaklı dolap), bar dolabı
 - Kendinden sulamalı saksı
 - Mevsimlik: yılbaşı süs kutusu, ahşap ağaç standı
 
 ## Eklenenler
 - 2026-12-28: kiler-dolabi, devirmeli-sepet, kahve-kosesi, surgulu-konsol, dosya-dolabi, akvaryum-dolabi, ecza-dolabi, mutfak-ust-dolap
+- 2026-12-28 (2. çalışma): yatak-alti-kutu, cop-dolabi, vestiyer, gonye-testere-tezgahi, cocuk-mutfagi

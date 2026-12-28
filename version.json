@@ -1,9 +1,9 @@
 {
-  "web": 10,
+  "web": 11,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "8 yeni dolap projesi",
+  "notes": "5 yeni proje: vestiyer, çöp kovalı dolap, testere tezgahı, oyun mutfağı, yatak altı kutu",
   "files": [
     "app.js",
     "engine.js",
