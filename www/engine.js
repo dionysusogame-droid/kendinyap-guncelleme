@@ -7,6 +7,7 @@
 const MATS = {
   sunta18: { name: 'MDF-Lam 18 mm', short: 'MDF-Lam 18', type: 'sheet', t: 18, sw: 2800, sh: 2100, color: '#e2c79b' },
   kontra18: { name: 'Kontrplak 18 mm', short: 'Kontrplak 18', type: 'sheet', t: 18, sw: 2440, sh: 1220, color: '#d9b77e' },
+  kayin20: { name: 'Kayın masif panel 20 mm', short: 'Kayın panel 20', type: 'sheet', t: 20, sw: 2000, sh: 600, color: '#e0b88a' },
   arkalik3: { name: 'Arkalık / Duralit 3 mm', short: 'Arkalık 3', type: 'sheet', t: 3, sw: 2800, sh: 2100, color: '#b79a76' },
   cam20x95: { name: 'Çam tahta 20×95', short: 'Tahta 20×95', type: 'lumber', a: 20, b: 95, len: 3000, color: '#e8c48a' },
   cam20x45: { name: 'Çam çıta 20×45', short: 'Çıta 20×45', type: 'lumber', a: 20, b: 45, len: 3000, color: '#edcf9c' },
