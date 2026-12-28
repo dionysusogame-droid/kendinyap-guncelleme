@@ -1,8 +1,20 @@
 {
-  "web": 9,
+  "web": 10,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "Yeni proje: D\u00f6ner Kollu Havluluk",
-  "files": ["app.js", "engine.js", "index.html", "projects.js", "projects2.js", "projects3.js", "projects4.js", "projects5.js", "style.css", "version.txt"]
+  "notes": "8 yeni dolap projesi",
+  "files": [
+    "app.js",
+    "engine.js",
+    "index.html",
+    "projects.js",
+    "projects2.js",
+    "projects3.js",
+    "projects4.js",
+    "projects5.js",
+    "projects6.js",
+    "style.css",
+    "version.txt"
+  ]
 }
