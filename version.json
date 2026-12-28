@@ -1,9 +1,9 @@
 {
-  "web": 17,
+  "web": 18,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "Parça birleşimleri düzeltildi: eğik parçalar açılı kesilip yerine oturuyor, havada kalan parçalar giderildi",
+  "notes": "41 yeni proje: atölye düzeni, banklar, çocuk sırası, divan, büfe, kuş yemlikleri",
   "files": [
     "app.js",
     "engine.js",
@@ -11,6 +11,7 @@
     "projects.js",
     "projects10.js",
     "projects11.js",
+    "projects12.js",
     "projects2.js",
     "projects3.js",
     "projects4.js",
