@@ -281,11 +281,16 @@ function render3D(parts, o) {
     const a = vis[i], b = vis[j];
     if (a.sb[2] <= b.sb[0] || b.sb[2] <= a.sb[0] || a.sb[3] <= b.sb[1] || b.sb[3] <= a.sb[1]) continue;
     let aBehind = null;
-    for (let k = 0; k < 3 && aBehind === null; k++) {
+    let clash = false;
+    for (let k = 0; k < 3; k++) {
       if (Math.abs(g[k]) < 1e-6) continue;
-      if (a.max[k] <= b.min[k] + eps) aBehind = g[k] < 0;
-      else if (b.max[k] <= a.min[k] + eps) aBehind = g[k] > 0;
+      let r = null;
+      if (a.max[k] <= b.min[k] + eps) r = g[k] < 0;
+      else if (b.max[k] <= a.min[k] + eps) r = g[k] > 0;
+      if (r === null) continue;
+      if (aBehind === null) aBehind = r; else if (aBehind !== r) clash = true;
     }
+    if (clash) continue; // iki eksen ters sıra veriyorsa parçalar birbirini örtemez
     if (aBehind === null && (a.rf || b.rf)) {
       // eğik ince parça: diğer parçanın merkezi düzlemin kamera tarafındaysa o öndedir
       const r = a.rf && b.rf ? (a.thin <= b.thin ? a : b) : (a.rf ? a : b), o2 = r === a ? b : a;
