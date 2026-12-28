@@ -16,7 +16,7 @@ Uygulama (Android + Windows) içeriği bu deponun `main` dalından çeker. `www/
 - Fikir başka yerden gelebilir; tasarım, ölçü ve metin bizim olmalı. Planı, görseli, metni veya ölçü tablosunu kopyalama. Marka ve ürün adını proje adı yapma.
 - Bütün metinler Türkçe; ekranda cm, kodda mm. Metindeki ölçüler `cm(x)` ya da `fmt(x)` ile yazılır. Levha adı MDF-Lam.
 - Koordinat: x sol→sağ, y ön→arka, z yukarı. `part(ad, malzeme, [x,y,z,dx,dy,dz], adım, {ex, band, note, rot, cutAngle})`. Bindirme kapak y = -18'de durur.
-- Hazır yardımcılar: `stepper`, `tableFrame`, `addDrawer`, `addDoors`, `carcass`, `strutX`, `strutY`, `slab`, `nails`. Yeni dosyada baştan tanımlama. Örnek için `projects6.js`.
+- Hazır yardımcılar: `stepper`, `tableFrame`, `addDrawer`, `addDoors`, `carcass`, `strutX`, `strutY`, `slab`, `nails`, `spread` (tahta dizme). Yeni dosyada baştan tanımlama. Örnek için `projects6.js`.
 - Malzemeler `engine.js` içindeki `MATS`. Hırdavat adları `projects.js` içindeki `V`.
 - Alanlar: `id` (tekil), `name`, `cat` (mevcut kategorilerden), `level` 1/2/3, `time`, `src` ('populer' = yaygın fikir, 'ozel' = kendi tasarımımız), `desc`, `tools`, `extras`, `params`, `build`.
 - Atölye usulü: çekmece tabanı alttan çakılır; ray yandan takılır; üst kayıtlar ara dikmenin üstünden/içinden boydan boya geçer; dolap tek başına dururken görünen her kenar bantlı (`band`) olur; kalkar kapakta gazlı amortisör ilk seçenektir.
@@ -28,14 +28,17 @@ Ana White, Woodshop Diaries, Shanty-2-Chic, Kreg planları, Houseful of Handmade
 YouTube, Pinterest ve Play Store sayfaları doğrudan açılmayabilir; o zaman arama sonuçlarını ve proje sahibinin kendi sitesini kullan, engeli dolanmaya çalışma.
 
 ## Sıradaki fikirler
-- Çocuk bahçe oyun evi
-- Kapı arkası sığ raf
-- Köşe mutfak alt dolabı
-- Döner tepsili (lazy susan) garaj dolabı
-- Vitrin (cam kapaklı dolap), bar dolabı
-- Kendinden sulamalı saksı
-- Mevsimlik: yılbaşı süs kutusu, ahşap ağaç standı
+Kullanıcı 2026-12-29'da başka bir uygulamanın ekran görüntülerini gönderdi; aşağıdaki başlıklar oradaki konulardan bizde olmayanlardır. Yalnızca konu adı alınır, tasarım bizimdir.
+- **Dolap / depolama:** kapak içi raflı kiler, bahçe için çift kapaklı yüksek dolap, freze ucu dolabı, alt dolaplı saksı tezgahı, köşe mutfak alt dolabı, döner tepsili garaj dolabı, vitrin ve bar dolabı, kapı arkası sığ raf, kapaklı minder sandığı (dış mekan)
+- **Atölye:** çok amaçlı mobil tezgah (gönye + daire testere yuvalı), mengeneli marangoz tezgahı, yüksekliği ayarlı sehpa, işkence ve malzeme arabası, A tipi kereste arabası, daire testere kızağı
+- **Çocuk:** bahçe oyun evi (tek katlı), bebek evi kitaplık, çocuk Adirondack koltuğu ve sehpası, oyuncak alet kutusu
+- **Bahçe:** bank arkalıklı kollu, iki saksı arası bank, blok ayaklı bank, konik saksı, pencere önü saksısı, kafesli tekerlekli saksı, kapı önü karşılama saksısı, merdiven tipi saksı, saksı askılı stand, bahçe kemeri, pergola (taşıyıcı uyarısıyla), çit ve bahçe kapısı, kümes, ikiz köpek kulübesi, yarasa evi, mangal ve servis masası, buzluklu bahçe masası, geçmeli iki parçalı sandalye, latalı alçak koltuk, dönüşen piknik bankı
+- **Ev:** X yanlı konsol, kalkar tablalı orta sehpa, çubuk yanlı orta sehpa, firkete ayaklı sehpa, küp sehpa, üç ayaklı tabure, eğik ayaklı basamak, üç basamaklı kütüphane merdiveni, çekmeceli başucu sehpası, çekmeceli küçük masa, saksı sehpası, köşe bitki standı, oyun masası, ipli asma raf, duvar dergiliği, koltuk kolu tepsisi
+- **Mutfak / banyo:** ekmek kutusu, kitap standı, kağıt havluluk, şişe taşıyıcı, döner baharatlık, çapraz şarap rafı, duvar şarap rafı, kesme tahtası, kademeli havluluk, rulo havlu rafı, saksı delikli baharat rafı, makine arası ince kiler
+- **Küçük işler:** çizme ve ayakkabı ızgarası, kablo düzenleyici, takı panosu, resim çerçevesi, duvar saati, tabela, deney tüplü çiçeklik, ağaç şeklinde masa lambası (düşük voltaj), panjur
+- **Eklemeden önce kullanıcıya sorulacaklar (yük, düşme ya da yangın riski):** zincirli salıncak, salıncaklı oyun kulesi, iki katlı oyun evi, sauna, sera, büyük bahçe kulübesi, dış mutfak çatısı
 
 ## Eklenenler
 - 2026-12-28: kiler-dolabi, devirmeli-sepet, kahve-kosesi, surgulu-konsol, dosya-dolabi, akvaryum-dolabi, ecza-dolabi, mutfak-ust-dolap
 - 2026-12-28 (2. çalışma): yatak-alti-kutu, cop-dolabi, vestiyer, gonye-testere-tezgahi, cocuk-mutfagi
+- 2026-12-29: ayakli-bahce-yatagi, saksi-tezgahi, bahce-koltugu, ayakli-paravan, teras-platformu, kum-havuzu, futbol-kalesi, torba-atma, kus-yemligi, garaj-rafi, kose-tezgah, freze-tezgahi, makine-ustu-tezgah, katli-sebzelik, battaniye-merdiveni, acik-gardirop, mama-standi, resim-rafi, kasa-rafi
