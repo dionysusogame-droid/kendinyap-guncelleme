@@ -152,3 +152,11 @@ body.desktop .pcard { transition: transform .15s, box-shadow .15s; }
 body.desktop .pcard:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(60,40,10,.16); }
 body.desktop .view3d .svgwrap { cursor: grab; }
 body.desktop button, body.desktop .chip, body.desktop a { cursor: pointer; }
+
+/* teknik resim ve parça çizimi */
+button.key { border: 0; cursor: pointer; min-width: 34px; height: 34px; }
+tr.pd td { background: #fbf8f2; }
+.views { display: grid; gap: 10px; }
+.views figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+.views figcaption { text-align: center; font-size: 12.5px; color: var(--mute); padding-bottom: 4px; }
+@media (min-width: 900px) { .views { grid-template-columns: repeat(3, 1fr); align-items: end; } .tech { margin-top: 14px; } }

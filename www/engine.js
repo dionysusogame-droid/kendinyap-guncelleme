@@ -269,7 +269,7 @@ function render3D(parts, o) {
 
   const sw = mxx - mnx || 1, shh = mxy - mny || 1;
   const pad = o.pad + (o.dims ? 34 : 0);
-  const sc = Math.min((o.w - 2 * pad) / sw, (o.h - 2 * pad) / shh);
+  const sc = o.sc || Math.min((o.w - 2 * pad) / sw, (o.h - 2 * pad) / shh);
   const ox = (o.w - sw * sc) / 2 - mnx * sc, oy = (o.h - shh * sc) / 2 - mny * sc;
   const S = q => [(q[0] * sc + ox).toFixed(1), (q[1] * sc + oy).toFixed(1)];
 
@@ -320,7 +320,7 @@ function render3D(parts, o) {
     const base = b.cur ? '#f2a54a' : (b.done ? '#d9d4cc' : MATS[b.p.mat].color);
     const stroke = b.cur ? '#8a4a0c' : (b.done ? '#9a9287' : '#6d5636');
     b.faces.forEach(fc => {
-      s += `<polygon points="${fc.pts.map(q => S(q).join(',')).join(' ')}" fill="${shade(base, fc.F.f)}" stroke="${stroke}" stroke-width="0.7" stroke-linejoin="round"/>`;
+      s += `<polygon points="${fc.pts.map(q => S(q).join(',')).join(' ')}" fill="${o.tech ? '#fff' : shade(base, fc.F.f)}" stroke="${o.tech ? '#2b3d4d' : stroke}" stroke-width="0.7" stroke-linejoin="round"/>`;
     });
   });
   if (o.labels) {
@@ -332,6 +332,14 @@ function render3D(parts, o) {
       if (seen[id]) return; seen[id] = 1;
       s += `<circle cx="${c[0]}" cy="${c[1]}" r="10" fill="#fff" stroke="#8a4a0c" stroke-width="1.4"/><text x="${c[0]}" y="${(+c[1] + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#8a4a0c" font-family="sans-serif">${k}</text>`;
     });
+  }
+  if (o.tech) {
+    const x0 = mnx * sc + ox, x1 = mxx * sc + ox, y0 = mny * sc + oy, y1 = mxy * sc + oy;
+    const ln = (a, b, c, d, e) => `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" stroke="#3d5468" stroke-width="${e ? 0.9 : 0.5}"${e ? ' marker-start="url(#ar)" marker-end="url(#ar)"' : ''}/>`;
+    const tx = (x, y, t, r, a) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a || 'middle'}" font-size="11" font-weight="700" fill="#24384a" font-family="sans-serif"${r ? ` transform="rotate(-90 ${x.toFixed(1)} ${y.toFixed(1)})"` : ''}>${t}</text>`;
+    s += ln(x0, y1 + 3, x0, y1 + 20) + ln(x1, y1 + 3, x1, y1 + 20) + ln(x0, y1 + 16, x1, y1 + 16, 1) + tx((x0 + x1) / 2, y1 + 29, fmt(mxx - mnx));
+    s += ln(x1 + 3, y0, x1 + 20, y0) + ln(x1 + 3, y1, x1 + 20, y1) + ln(x1 + 16, y0, x1 + 16, y1, 1) + tx(x1 + 29, (y0 + y1) / 2, fmt(mxy - mny), 1);
+    (o.levels || []).forEach(z => { const y = -z * sc + oy; s += ln(x0 - 20, y, x0 - 2, y) + tx(x0 - 22, y + 3.5, fmt(z), 0, 'end'); });
   }
   dimLines.forEach(d => {
     const off = 22, a = S(d.a), b = S(d.b);
@@ -393,3 +401,29 @@ function sheetCutSteps(sh) {
 }
 
 if (typeof module !== 'undefined') module.exports = { partCorners, MATS, compile, cutSize, nestSheets, nestLumber, planMaterials, render3D, mat, fmt, cm };
+
+/** Yatay parçaların üst yüz kotları (yerden, mm): önden görünüş için */
+function levelMarks(parts, minGap) {
+  const xs = parts.map(p => p.box[0] + p.box[3]), W = Math.max(...xs) - Math.min(...parts.map(p => p.box[0]));
+  const c = [...new Set(parts.filter(p => !(p.rot && p.rot.deg) && p.box[3] > W * 0.3 && p.box[5] <= 45 && p.box[4] > p.box[5]).map(p => Math.round(p.box[2] + p.box[5])))].sort((a, b) => a - b);
+  const r = []; c.forEach(z => { if (z > 0 && (!r.length || z - r[r.length - 1] >= minGap)) r.push(z); });
+  return r;
+}
+/** Üç görünüş: ön, yan, üst — hepsi aynı ölçekte */
+function renderViews(parts) {
+  const A = [1e9, 1e9, 1e9], B = [-1e9, -1e9, -1e9];
+  parts.forEach(p => partCorners(p).forEach(q => { for (let k = 0; k < 3; k++) { A[k] = Math.min(A[k], q[k]); B[k] = Math.max(B[k], q[k]); } }));
+  const [W, D, H] = [0, 1, 2].map(k => B[k] - A[k]), sc = Math.min(250 / Math.max(W, D), 300 / Math.max(H, D));
+  const v = (name, yaw, pitch, h, levels) => ({ name, svg: render3D(parts, { tech: true, yaw, pitch, sc, w: 360, h: Math.max(70, h * sc + 76), levels }) });
+  return [v('Önden görünüş', 0, 0, H, levelMarks(parts, 13 / sc)), v('Sağ yandan görünüş', -90, 0, H), v('Üstten görünüş', 0, 90, D)];
+}
+/** Tek parçanın ölçülü çizimi */
+function renderPart(g) {
+  const sc = Math.min(270 / g.L, 120 / g.W), l = g.L * sc, w = Math.max(4, g.W * sc), t = Math.max(3, g.T * sc), x = 34, y = 26, X = x, yT = y + w + 40;
+  const T1 = (a, b, s, r) => `<text x="${a}" y="${b}" text-anchor="middle" font-size="12" font-weight="700" fill="#24384a" font-family="sans-serif"${r ? ` transform="rotate(-90 ${a} ${b})"` : ''}>${s}</text>`;
+  const R = (a, b, c, d) => `<rect x="${a}" y="${b}" width="${c}" height="${d}" fill="${MATS[g.mat].color}" fill-opacity=".45" stroke="#2b3d4d" stroke-width="1"/>`;
+  const D = (a, b, c, d) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#3d5468" stroke-width=".9" marker-start="url(#ar)" marker-end="url(#ar)"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 ${(yT + t + 16).toFixed(0)}" width="100%" style="display:block;max-width:460px"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b7a"/></marker></defs>`
+    + R(X, y, l, w) + D(X, y - 8, X + l, y - 8) + T1(X + l / 2, y - 13, fmt(g.L)) + D(X - 9, y, X - 9, y + w) + T1(X - 15, y + w / 2, fmt(g.W), 1)
+    + T1(X + l / 2, y + w / 2 + 5, g.key) + R(X, yT, l, t) + T1(X + l / 2, yT - 7, 'kalınlık ' + fmt(g.T)) + '</svg>';
+}

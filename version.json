@@ -1,9 +1,9 @@
 {
-  "web": 12,
+  "web": 13,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "19 yeni proje: bahçe, atölye, ev",
+  "notes": "14 yeni proje, teknik resim ve parça çizimleri",
   "files": [
     "app.js",
     "engine.js",
@@ -15,6 +15,7 @@
     "projects5.js",
     "projects6.js",
     "projects7.js",
+    "projects8.js",
     "style.css",
     "version.txt"
   ]

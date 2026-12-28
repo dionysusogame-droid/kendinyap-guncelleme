@@ -145,8 +145,11 @@ function tabGenel(t) {
          <div class="row"><input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${cur.params[q.id]}" data-p="${q.id}">
          <input type="text" inputmode="decimal" min="${q.unit ? q.min : q.min / 10}" max="${q.unit ? q.max : q.max / 10}" step="${q.unit ? q.step : q.step / 10}" value="${q.unit ? cur.params[q.id] : fmt(cur.params[q.id])}" data-n="${q.id}"></div></div>`).join('')}
       <button class="btn ghost block" id="resetP">Varsayılan ölçülere dön</button></div>
-    <div class="btnrow"><button class="btn" id="goCut">Kesim listesi</button><button class="btn" id="goAsm">Montaja başla</button></div></div></div>`;
+    <div class="btnrow"><button class="btn" id="goCut">Kesim listesi</button><button class="btn" id="goAsm">Montaja başla</button></div></div></div>
+    <div class="card tech"><h3>Teknik resim</h3><p class="sub2" style="margin:0 0 8px">Ölçüler cm. Soldaki sayılar, yatay parçaların üst yüzünün yerden yüksekliğidir.</p><div class="views" id="views"></div></div>`;
   const redraw = bindViewer('v1', () => ({ dims: true }));
+  const views = () => { const el = $('#views'); if (el) el.innerHTML = renderViews(cur.c.parts).map(v => `<figure>${v.svg}<figcaption>${v.name}</figcaption></figure>`).join(''); };
+  views(); let vt = 0;
   const warns = () => { const el = $('#warns'); if (!el) return; el.innerHTML = cur.c.warnings.map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join(''); };
   warns();
   let pend = 0;
@@ -160,7 +163,7 @@ function tabGenel(t) {
     }
     cur.params[id] = v;
     store.set('params.' + p.id, cur.params);
-    if (!pend) pend = requestAnimationFrame(() => { pend = 0; recompute(); redraw(); warns(); });
+    if (!pend) pend = requestAnimationFrame(() => { pend = 0; recompute(); redraw(); warns(); clearTimeout(vt); vt = setTimeout(views, 180); });
   };
   t.querySelectorAll('input[type=range]').forEach(i => i.oninput = () => apply(i.dataset.p, +i.value, 'r'));
   t.querySelectorAll('input[data-n]').forEach(i => i.onchange = () => { const q = p.params.find(x => x.id === i.dataset.n); const v = parseFloat(String(i.value).replace(',', '.')) || 0; apply(i.dataset.n, q.unit ? v : v * 10); });
@@ -218,15 +221,16 @@ function tabKesim(t) {
   const total = c.groups.reduce((a, g) => a + g.qty, 0);
   const done = c.groups.reduce((a, g) => { for (let i = 0; i < g.qty; i++) if (cur.prog.cuts[g.key + i]) a++; return a; }, 0);
   t.innerHTML = `<div class="card"><h3>Kesim listesi <span class="sub2">(${total} parça)</span></h3>
-    <div class="sub2">Kesilen parçaya dokunarak işaretle: ${done}/${total}</div>
+    <div class="sub2">Harfe dokun: parçanın ölçülü çizimi. Numaraya dokun: kesildi işareti (${done}/${total}).</div>
     <div class="progress"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
     <table class="cl"><tr><th></th><th>Parça</th><th>Ölçü (cm)</th></tr>
-    ${c.groups.map(g => `<tr><td><span class="key">${g.key}</span></td>
+    ${c.groups.map(g => `<tr><td><button class="key" data-g="${g.key}" aria-label="${g.key} parçasının çizimi">${g.key}</button></td>
       <td><b>${esc(g.name)}</b> ×${g.qty}<br><span class="sub2">${esc(MATS[g.mat].short)}${g.note ? ' · <b style="color:#9b5f1f">' + esc(g.note) + '</b>' : ''}${g.band ? ' · bant ' + (g.band / g.qty / 1000).toFixed(2).replace('.', ',') + ' m/adet' : ''}</span>
         <div class="dots">${Array.from({ length: g.qty }, (_, i) => `<button class="dot ${cur.prog.cuts[g.key + i] ? 'on' : ''}" data-k="${g.key + i}">${i + 1}</button>`).join('')}</div></td>
-      <td class="dim">${fmt(g.L)} × ${fmt(g.W)}<br><span class="sub2">kal. ${fmt(g.T)}</span></td></tr>`).join('')}
+      <td class="dim">${fmt(g.L)} × ${fmt(g.W)}<br><span class="sub2">kal. ${fmt(g.T)}</span></td></tr>${cur.pg === g.key ? `<tr class="pd"><td colspan="3">${renderPart(g)}${g.note ? `<div class="sub2">${esc(g.note)}</div>` : ''}</td></tr>` : ''}`).join('')}
     </table></div>
     <div class="btnrow"><button class="btn ghost" id="clr">İşaretleri sıfırla</button><button class="btn" id="shr">Listeyi paylaş</button></div>`;
+  t.querySelectorAll('button.key').forEach(b => b.onclick = () => { cur.pg = cur.pg === b.dataset.g ? '' : b.dataset.g; tabKesim(t); });
   t.querySelectorAll('.dot').forEach(b => b.onclick = () => { const k = b.dataset.k; cur.prog.cuts[k] = !cur.prog.cuts[k]; saveProg(); tabKesim(t); });
   $('#clr').onclick = () => { cur.prog.cuts = {}; saveProg(); tabKesim(t); };
   $('#shr').onclick = shareProject;
