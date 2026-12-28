@@ -9,6 +9,10 @@ Uygulama (Android + Windows) içeriği bu deponun `main` dalından çeker. `www/
 4. 3–5 yeni proje yaz. Az ama doğru proje, çok ama hatalı projeden iyidir. En az biri dolap olsun, en az biri "Kolay" olsun.
 5. Yeni projeleri en son `www/projectsN.js` dosyasına ekle; dosya 60 KB'ı geçtiyse yeni `projectsN+1.js` aç ve `www/index.html` içine `app.js`'ten önce script satırı koy.
 6. `node araclar/test.js` → `bad 0` olmalı. `tooBig` satırı yeni projede çıkmamalı (ölçü sınırını daralt ya da uyarı ekle). Bilinen eski iki satır: kup-raf, odunluk.
+   **Zorunlu:** `node araclar/denetim.js www id1 id2 …`, en sonda da kimlik vermeden hepsi → `sorunlu proje: 0`. Havada kalan, ayrı duran, iç içe geçen parçaları ve bir yere değmeyen / taşan eğik uçları bulur; `yayinla.sh` hata varken yayınlamaz. Kurallar:
+   - Eğik eleman için `strutX/strutY` (kit: `K.SX/K.SY`) kullan; uçlar dayandığı yüzeye göre kendiliğinden kesilir, açı kesim listesine yazılır. Uçları yüzeye yakın ver. Yatay/düşey düzlemde kesmek için `hz: [z…]` / `vt: [x…]`; duvara yaslanan boş uç için `bos: 'u'` ya da `'a'`.
+   - Tepesi eğimli duvar/dikme: `slopeTop`; yamuk/üçgen parça: `polyPart`; tek eğimli çatı: `roofPanel`; X çapraz: `xBrace`; köşeden köşeye çapraz: `diagEnds`.
+   - Bilerek ayrı duran parça (menteşe payı, duvara bağlı parça) için projeye `ayri: 'Parça adı'` yaz. Gerçek hatayı bununla gizleme.
 7. `python3 araclar/gorsel.py www /tmp/g.png id1 id2 …` çalıştır (gerekirse `pip install playwright pillow --break-system-packages`), PNG'yi aç ve bak: parça havada mı, ters mi, montaj sırası mantıklı mı? Kesim listesindeki ölçüleri en az bir proje için elle doğrula.
 8. Bu dosyadaki iki listeyi güncelle, sonra `araclar/yayinla.sh "kısa not"`. Test geçmiyorsa yayınlama.
 

@@ -124,7 +124,7 @@ PROJECTS.push(
     const { W, r } = p, K = kit(), H = 3 * r, b = 45, y0 = 30, yT = 440, run = (yT - y0) / 3, yAt = z => y0 + (yT - y0) * z / H;
     K.S('Yan çerçeveler', 'Ön taşıyıcı ile arka ayağı üstte tek noktada birleştir, altta uzun bağla sabitle. İki çerçeveyi üst üste koyup birebir aynı yap.', [[V.a570, 16], ['Bijon cıvata M8×100 + somun', 4]]);
     [0, W - b].forEach(x => {
-      K.SX('Ön taşıyıcı', K95, x, b, y0, 0, yT, H - 18, 95); K.SX('Arka ayak', L45, x, b, yT + 210, 0, yT + 75, H - 18, 45);
+      K.SX('Ön taşıyıcı', K95, x, b, y0, 0, yT, H - 18, 95); K.SX('Arka ayak', L45, x, b, yT + 210, 0, yT + 90, H - 18, 45);
       K.P('Yan bağ', C45, x < 10 ? b : W - b - 20, y0 + 60, 90, 20, 560, 45);
     });
     K.S('Basamaklar', `Basamakları ${cm(r)} aralıkla, altlarındaki çıtalara oturtup hem çıtaya hem taşıyıcıya vidala. Tutkalı eksik etme.`, [[V.a570, 12], [V.a440, 18]]);
@@ -267,7 +267,7 @@ PROJECTS.push(
   },
 },
 {
-  id: 'ekmek-dolabi', name: 'Kapaklı Ekmek Dolabı', cat: 'Mutfak', level: 2, time: '3–4 saat', src: 'populer',
+  id: 'ekmek-dolabi', ayri: ' Kapak', name: 'Kapaklı Ekmek Dolabı', cat: 'Mutfak', level: 2, time: '3–4 saat', src: 'populer',
   desc: 'Öne açılan kapaklı, bir ya da iki katlı tezgah üstü ekmeklik. Arkasındaki deliklerden hava alır.',
   tools: [...TLV, '20 mm panç'], extras: [TK, 'Suya dayanıklı, gıdaya uygun yağ', 'Kapak camı (isteğe bağlı)'],
   params: [pq('W', 'Genişlik', 350, 550, 10, 420), pq('D', 'Derinlik', 240, 340, 10, 280), pq('n', 'Kat', 1, 2, 1, 2, 'adet'), pq('g', 'Kat yüksekliği', 170, 240, 5, 190)],
@@ -292,7 +292,7 @@ PROJECTS.push(
   build(p) {
     const { L, h } = p, K = kit(), a = 70 * Math.PI / 180, y0 = 40, y1 = y0 + h * Math.cos(a), z1 = 28 + h * Math.sin(a);
     K.S('Taban ve panel', 'Panelin alt kenarını 20° kes, taban tahtasına alttan vidala.', [[V.a440, 6]]);
-    K.P('Taban', KAY, 0, 0, 0, L, 200, 20); K.SX('Panel', KAY, 0, L, y0 + 10, 20, y1 + 10, z1 - 8, 20);
+    K.P('Taban', KAY, 0, 0, 0, L, 200, 20); K.SX('Panel', KAY, 0, L, y0 + 10, 20, y1 + 10, z1 - 8, 20, { bos: 'u' });
     K.S('Dudak ve destek', 'Kitabın altına dudak çıtasını, panelin arkasına iki destek ayağını bağla.', [[V.a440, 8]]);
     K.P('Dudak', KAY, 0, 0, 20, L, 20, 40, [0, -80, 0]);
     [40, L - 60].forEach(x => K.SX('Destek', KAY, x, 20, 185, 20, y1 - 5, z1 * 0.6, 30, { ex: [0, 90, 0] }));
@@ -390,7 +390,7 @@ PROJECTS.push(
   build(p) {
     const { n, s } = p, K = kit(), L = n * (s + 25) + 45, z = 260, x1 = Math.min(120, L * 0.2);
     K.S('Konsollar', 'Duvar dikmesi, yatay kol ve çaprazdan iki konsol yap. Çaprazın uçlarını 45° kes.', [[V.a570, 8]]);
-    [x1, L - x1 - 45].forEach(x => { K.P('Duvar dikmesi', L45, x, 115, 0, 45, 45, z + 90); K.P('Yatay kol', L45, x, 0, z - 45, 45, 115, 45, [0, -80, 0]); K.SX('Çapraz', L45, x, 45, 105, z - 170, 25, z - 60, 45, { ex: [0, -80, -40] }); });
+    [x1, L - x1 - 45].forEach(x => { K.P('Duvar dikmesi', L45, x, 115, 0, 45, 45, z + 90); K.P('Yatay kol', L45, x, 0, z - 45, 45, 115, 45, [0, -80, 0]); K.SX('Çapraz', L45, x, 45, 107, z - 116, 44, z - 53, 45, { ex: [0, -80, -40] }); });
     K.S('Delikli raf', `Tahtaya ${n} delik aç; çap saksının üst kenarından 1 cm küçük (${cm(s - 10)}). Delikten sonra kenarda en az 1 cm ahşap kalmalı.`, [[V.a440, 8]]);
     K.P('Raf', T140, 0, -30, z, L, 140, 20, [0, 0, 120], { note: `${n} adet Ø${fmt(s - 10)} cm delik` });
     K.S('Vernik ve asma', 'Delik içleri dahil 3 kat vernik sür. Dikmelerden duvara dübelle.', [[V.dubel, 4]]);
@@ -529,11 +529,11 @@ PROJECTS.push(
   tools: [...TAH, 'Açı ölçer'], extras: [TK, 'Su bazlı boya'],
   params: [pq('W', 'Pencere genişliği', 600, 1200, 10, 900), pq('H', 'Pencere yüksekliği', 700, 1400, 10, 1100)],
   build(p) {
-    const { W, H } = p, K = kit(), w = (W - 9) / 2, k = 45, n = Math.floor((H - 2 * k - 30) / 42), st = (H - 2 * k) / n;
+    const { W, H } = p, K = kit(), w = (W - 9) / 2, k = 45, n = Math.floor((H - 2 * k - 54) / 42) + 1, st = (H - 2 * k - 54) / (n - 1);
     K.S('Kanat çerçeveleri', `İki kanadın dikme ve kayıtlarını topla. Kanat ölçüsü ${cm(w)} × ${cm(H - 6)}; çevrede 3 mm boşluk kalır.`, [[V.a570, 16]]);
     [3, w + 6].forEach(x => { [x, x + w - k].forEach(a => K.P('Kanat dikmesi', L45, a, 0, 3, k, k, H - 6)); [3, H - 3 - k].forEach(z => K.P('Kanat kaydı', L45, x + k, 0, z, w - 2 * k, k, k, [0, 0, z > 5 ? 80 : -80])); });
     K.S('Lameller', `Her kanada ${n} lameli 45° eğik, ${cm(st)} adımla diz. Dikmenin dışından birer vida at. Hepsini aynı açıda tutmak için eğik takoz kullan.`, [[V.a440, n * 4]]);
-    [3, w + 6].forEach(x => { for (let i = 0; i < n; i++) K.parts.push(slab('Lamel', C45, x + k, w - 2 * k, 22.5, k + st * (i + 0.5), 45, 20, 45, 2, { ex: [0, -120, 0] })); });
+    [3, w + 6].forEach(x => { for (let i = 0; i < n; i++) K.parts.push(slab('Lamel', C45, x + k, w - 2 * k, 22.5, k + 27 + st * i, 45, 20, 45, 2, { ex: [0, -120, 0] })); });
     K.S('Boya ve montaj', 'Montajdan önce boya; lamel araları sonradan boyanmaz. Kanatları pencere kasasına menteşele, ortaya küçük sürgü tak.', [['Yaprak menteşe 60 mm', 4], [V.s416, 24], ['Küçük sürgü', 1]]);
     K.w.push('Pencereyi iki yerden ölçün; kasa gönyesizse dar olan ölçüyü girin.');
     return K.end();
@@ -568,14 +568,14 @@ PROJECTS.push(
   tools: [...TAH, 'Açı ölçer'], extras: [TK, 'Ahşap yağı'],
   params: [pq('L', 'Uzunluk', 600, 1000, 10, 800), pq('H', 'Yükseklik', 600, 900, 10, 750)],
   build(p) {
-    const { L, H } = p, K = kit(), D = 420, zc = 60, yT = 150, k = 45, at = z => k / 2 + yT * (z - zc) / (H - zc);
+    const { L, H } = p, K = kit(), D = 420, zc = 60, yT = 150, k = 45, at = z => k / 2 + yT * (z - zc - k) / (H - zc - 2 * k);
     K.S('A yanlar', 'Eğik dikmeleri alt kuşak ve üst başlıkla birleştir. İki yanı üst üste koyup aynı açıda olduğunu gör.', [[V.a570, 16]]);
     [0, L - k].forEach(x => {
-      K.SX('Eğik dikme', L45, x, k, k / 2, zc + k, at(H), H - k, k); K.SX('Eğik dikme', L45, x, k, D - k / 2, zc + k, D - at(H), H - k, k);
-      K.P('Alt kuşak', L45, x, 0, zc, k, D, k); K.P('Üst başlık', L45, x, at(H) - 40, H - k, k, D - 2 * at(H) + 80, k);
+      K.SX('Eğik dikme', L45, x, k, k / 2, zc + k, at(H - k), H - k, k); K.SX('Eğik dikme', L45, x, k, D - k / 2, zc + k, D - at(H - k), H - k, k);
+      K.P('Alt kuşak', L45, x, 0, zc, k, D, k); K.P('Üst başlık', L45, x, at(H - k) - 40, H - k, k, D - 2 * at(H - k) + 80, k);
     });
     K.S('Raflar', 'Alt rafı kuşaklara, orta rafı dikmelere bağladığın çıtalara oturt. Rafın iki uzun kenarına durdurucu çıta koy.', [[V.a440, 28]]);
-    const zm = Math.round(H * 0.52), dm = D - 2 * at(zm) - 60;
+    const zm = Math.round(H * 0.52), dm = D - 2 * at(zm) + 40;
     K.P('Alt raf', KON, 0, 0, zc + k, L, D, 18, [0, -260, 0], { note: 'Köşeler dikme için kertilir' });
     [k, L - k - 20].forEach(x => K.P('Raf çıtası', C45, x, D / 2 - dm / 2, zm - 45, 20, dm, 45)); K.P('Orta raf', KON, k, D / 2 - dm / 2, zm, L - 2 * k, dm, 18, [0, -260, 0]);
     K.S('Boy kayıtları ve tekerlek', 'Üstte ve ortada boy kayıtları iki yanı bağlar. Frenli tekerlekleri alt kuşağa vidala.', [[V.a570, 8], ['Frenli döner tekerlek 50 mm', 4], [V.s416, 16]]);
@@ -648,7 +648,7 @@ PROJECTS.push(
   },
 },
 {
-  id: 'mumluk-seti', name: 'Üçlü Ahşap Mumluk', cat: 'Salon', level: 1, time: '1 saat', src: 'populer',
+  id: 'mumluk-seti', ayri: 'Blok', name: 'Üçlü Ahşap Mumluk', cat: 'Salon', level: 1, time: '1 saat', src: 'populer',
   desc: 'Üç farklı boyda kadron bloktan tealight mumluk. Mum metal kabıyla yuvaya oturur.',
   tools: [...BASE_TOOLS, 'Gönye testere', '40 mm Forstner uç'], extras: ['Su bazlı vernik'],
   params: [pq('a', 'En kısa blok', 80, 120, 5, 90), pq('f', 'Boy farkı', 40, 90, 5, 60)],

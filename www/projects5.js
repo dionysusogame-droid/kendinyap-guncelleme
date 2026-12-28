@@ -3,7 +3,7 @@
 
 PROJECTS.push(
 {
-  id: 'doner-havluluk', name: 'Döner Kollu Havluluk', cat: 'Banyo & Çamaşır', level: 1, time: '2–3 saat', src: 'populer',
+  id: 'doner-havluluk', ayri: 'Duvar takozu', name: 'Döner Kollu Havluluk', cat: 'Banyo & Çamaşır', level: 1, time: '2–3 saat', src: 'populer',
   desc: 'Dikey çelik çubuk etrafında dönen yuvarlak ahşap kollar. Kullanılmazken kollar duvara yaslanır, havlu asarken yelpaze gibi açılır; dar banyolarda çok havluyu az yerde kurutur.',
   tools: [...BASE_TOOLS, 'Gönye testere', '13 mm ahşap matkap ucu', 'Dik matkap standı (önerilir)', 'Darbeli matkap + 8 mm beton ucu', 'Su terazisi', 'Zımpara (120–180)'],
   extras: ['Su itici ahşap yağı / vernik (banyo için)', 'Mum ya da sabun (dönüşü yumuşatmak için)'],

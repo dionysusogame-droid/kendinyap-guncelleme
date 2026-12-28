@@ -1,9 +1,9 @@
 {
-  "web": 16,
+  "web": 17,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "41 eksik proje eklendi, çizim sıralaması düzeltildi",
+  "notes": "Parça birleşimleri düzeltildi: eğik parçalar açılı kesilip yerine oturuyor, havada kalan parçalar giderildi",
   "files": [
     "app.js",
     "engine.js",

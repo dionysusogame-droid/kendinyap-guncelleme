@@ -4,12 +4,12 @@
 /** yz düzleminde eğik eleman: (y1,z1)→(y2,z2) merkez hattı, x genişliği dx, düzlem içi kalınlık th */
 function strutX(name, m, x, dx, y1, z1, y2, z2, th, step, extra) {
   const dy = y2 - y1, dz = z2 - z1, L = Math.hypot(dy, dz), cy = (y1 + y2) / 2, cz = (z1 + z2) / 2;
-  return part(name, m, [x, cy - th / 2, cz - L / 2, dx, th, L], step, Object.assign({ rot: { ax: 'x', deg: Math.atan2(-dy, dz) * 180 / Math.PI } }, extra || {}));
+  return part(name, m, [x, cy - th / 2, cz - L / 2, dx, th, L], step, Object.assign({ strut: true, rot: { ax: 'x', deg: Math.atan2(-dy, dz) * 180 / Math.PI } }, extra || {}));
 }
 /** xz düzleminde eğik eleman */
 function strutY(name, m, y, dy, x1, z1, x2, z2, th, step, extra) {
   const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz), cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-  return part(name, m, [cx - th / 2, y, cz - L / 2, th, dy, L], step, Object.assign({ rot: { ax: 'y', deg: Math.atan2(dx, dz) * 180 / Math.PI } }, extra || {}));
+  return part(name, m, [cx - th / 2, y, cz - L / 2, th, dy, L], step, Object.assign({ strut: true, rot: { ax: 'y', deg: Math.atan2(dx, dz) * 180 / Math.PI } }, extra || {}));
 }
 /** Bindirme kapaklar (gövde önünde, y = -T) */
 function addDoors(parts, o) {
@@ -252,7 +252,7 @@ PROJECTS.push(
     const { W, H, n } = p, a = 12 * Math.PI / 180, ta = Math.tan(a), k = 45, parts = [], sb = stepper();
     const yTop = H * ta, wallY = yTop + k / 2 / Math.cos(a);
     const s1 = sb.add({ title: 'Dikmeleri kes', text: `İki dikmenin alt ve üst uçlarını 12° açılı kes (yere ve duvara düz otursun). Duvar dibinden ${cm(wallY)} uzağa yerleştirilir.`, hw: [] });
-    [0, W - k].forEach(x => parts.push(strutX('Dikme', L45, x, k, 0, 0, yTop, H, k, s1)));
+    [0, W - k].forEach(x => parts.push(strutX('Dikme', L45, x, k, 0, 0, yTop, H, k, s1, { bos: 'u' })));
     const s2 = sb.add({ title: 'Rafları tak', text: 'Rafları alttan başlayarak dikmelerin arasına yerleştir; arka kenarları duvara 1 cm kalacak. Her uca 2 L köşebent (alttan).', hw: [[V.lk, n * 2], [V.s416, n * 8]] });
     const zs = H * 0.82 / n;
     for (let i = 0; i < n; i++) {
@@ -448,16 +448,16 @@ PROJECTS.push(
       parts.push(part('Uç korkuluğu', A95, [70, OY - 32.5, z, OX - 140, 20, 95], sE, { ex: [0, 120, 0] }));
     });
     const sF = sb.add({ title: 'Merdiven', text: 'Merdiven dikmelerini ranzanın yan kirişlerine vidala; basamakları 25 cm arayla dikmelerin arasına yerleştir.', hw: [[V.a570, 8], [V.a570, 2 * Math.floor((zu + 95) / 250) * 2]] });
-    parts.push(part('Merdiven dikmesi', K95, [-45, ladY1, 0, 45, 95, zu + 95 + 330], sF, { ex: [-160, 0, 0] }));
-    parts.push(part('Merdiven dikmesi', K95, [-45, ladY2, 0, 45, 95, zu + 95 + 330], sF, { ex: [-160, 0, 0] }));
-    for (let z = 250; z < zu + 95; z += 250) parts.push(part('Basamak', L45, [-45, ladY1 + 95, z, 45, ladY2 - ladY1 - 95, 45], sF, { ex: [-160, 0, 0] }));
+    parts.push(part('Merdiven dikmesi', K95, [-32.5, ladY1, 0, 45, 95, zu + 95 + 330], sF, { ex: [-160, 0, 0] }));
+    parts.push(part('Merdiven dikmesi', K95, [-32.5, ladY2, 0, 45, 95, zu + 95 + 330], sF, { ex: [-160, 0, 0] }));
+    for (let z = 250; z < zu + 95; z += 250) parts.push(part('Basamak', L45, [-32.5, ladY1 + 95, z, 45, ladY2 - ladY1 - 95, 45], sF, { ex: [-160, 0, 0] }));
     sb.add({ title: 'Duvara bağla ve kontrol', text: 'Ranzayı iki noktadan duvara bağla. Tüm cıvataları sık, kıymık kontrolü yap. 6 yaş altı çocuklar üst katta yatmamalı.', hw: [[V.lk, 2], [V.dubel, 2]] });
     if (Hp > 3000) w.push('Dikme boyu 300 cm üstü.');
     return { parts, steps: sb.steps, warnings: w };
   },
 },
 {
-  id: 'montessori-yatak', name: 'Montessori Ev Yer Yatağı', cat: 'Çocuk Odası', level: 2, time: '6–8 saat', src: 'populer',
+  id: 'montessori-yatak', ayri: 'TAŞIYOR Çatı makası', name: 'Montessori Ev Yer Yatağı', cat: 'Çocuk Odası', level: 2, time: '6–8 saat', src: 'populer',
   desc: 'Çatılı ev görünümlü alçak çocuk yatağı. Çocuk kendi başına girip çıkar; çatı çerçevesine perde ya da ışık asılır.',
   tools: [...BASE_TOOLS, ...LUMBER_TOOLS, 'Açı ölçer'],
   extras: ['Ahşap tutkalı (D3)', 'Çocuk dostu su bazlı boya'],
@@ -621,7 +621,7 @@ PROJECTS.push(
       parts.push(strutX('Ayak', K95, xl, 45, yc + legBot, 0, yc + legTop, Ht - 45, 95, s1));
     });
     const s2 = sb.add({ title: 'Orta bağlantı', text: 'İki çerçeveyi bank taşıyıcılarının hemen altından geçen orta kirişle birleştir; sallantıyı alır.', hw: [[V.a570, 4]] });
-    parts.push(part('Orta kiriş', K95, [xf + 90, yc - 22.5, Hs - 45 - 95 - 95, L - 2 * xf - 180, 45, 95], s2, { ex: [0, 0, -120] }));
+    parts.push(part('Orta kiriş', K95, [xf, yc - 22.5, Hs - 45 - 95 - 95, L - 2 * xf, 45, 95], s2, { ex: [0, 0, -120] }));
     const s3 = sb.add({ title: 'Tabla tahtaları', text: `${nt} tahtayı 6 mm aralıkla taşıyıcılara vidala (her uca 2 vida).`, hw: [[V.a570, nt * 4]] });
     for (let k = 0; k < nt; k++) parts.push(part('Tabla tahtası', K95, [0, yc - Wt / 2 + k * 101, Ht - 45, L, 95, 45], s3, { ex: [0, 0, 160] }));
     const s4 = sb.add({ title: 'Bank tahtaları', text: 'Her bank için iki tahta, 1 cm aralıkla.', hw: [[V.a570, 16]] });
@@ -646,10 +646,10 @@ PROJECTS.push(
     const s2 = sb.add({ title: 'Ön ve arka duvar', text: `Ön duvara yerden 12 cm yükseğe ${hole} mm giriş deliği aç (${bird} için). Arka duvar yukarı uzatılıp asma tahtası olarak da kullanılabilir.`, hw: [[V.a440, 8 * qty]], tip: 'Girişin altına tünek koyma; kediler ve saksağanlar yavrulara ulaşır.' });
     const s3 = sb.add({ title: 'Çatı', text: 'İki çatı tahtasını mahyada birleştir; bir tarafı vidalı yerine menteşeli yaparsan sezon sonu temizlik kolay olur.', hw: [[V.a440, 6 * qty], ['Küçük menteşe', 2 * qty]] });
     for (let q = 0; q < qty; q++) {
-      const ox = q * 320, M = (b) => [b[0] + ox, b[1], b[2], b[3], b[4], b[5]];
+      const ox = q * 320, bes = [[0, 0], [140, 0], [140, 160], [70, 230], [0, 160]], M = (b) => [b[0] + ox, b[1], b[2], b[3], b[4], b[5]];
       parts.push(part('Taban', T140, M([20, 0, 0, 140, 140, 20]), s1));
-      parts.push(part('Yan duvar', T140, M([0, 0, 0, 20, 140, 230]), s1, { ex: [-120, 0, 0], note: 'Üst 45° beşik kesim' }));
-      parts.push(part('Yan duvar', T140, M([160, 0, 0, 20, 140, 230]), s1, { ex: [120, 0, 0], note: 'Üst 45° beşik kesim' }));
+      parts.push(polyPart('Yan duvar', T140, 'x', ox, 20, bes, s1, { ex: [-120, 0, 0], note: 'Üst 45° beşik kesim' }));
+      parts.push(polyPart('Yan duvar', T140, 'x', ox + 160, 20, bes, s1, { ex: [120, 0, 0], note: 'Üst 45° beşik kesim' }));
       parts.push(part('Ön / arka duvar', T140, M([0, -20, 0, 180, 20, 140]), s2, { ex: [0, -140, 0] }));
       parts.push(part('Ön / arka duvar', T140, M([0, 140, 0, 180, 20, 140]), s2, { ex: [0, 140, 0] }));
       const r = 140 / Math.SQRT2, n = 10 / Math.SQRT2;
@@ -698,10 +698,10 @@ PROJECTS.push(
     { id: 'H', label: 'Ön yükseklik', min: 1100, max: 1800, step: 10, def: 1400 },
   ],
   build(p) {
-    const { L, D, H } = p, Hb = H - Math.round(D * 0.35), k = 70, parts = [], sb = stepper();
+    const { L, D, H } = p, Hb = H - Math.round(D * 0.35), k = 70, cz = y => H - (H - Hb) * y / D, parts = [], sb = stepper();
     const ang = Math.round(Math.atan((H - Hb) / D) * 180 / Math.PI);
     const s1 = sb.add({ title: 'Dikmeler', text: `Ön dikmeler ${cm(H)}, arka dikmeler ${cm(Hb)}. Dikme tepelerini çatı eğimine göre ${ang}° açılı kes.`, hw: [] });
-    [[0, 0, H], [L - k, 0, H], [0, D - k, Hb], [L - k, D - k, Hb]].forEach(([x, y, h]) => parts.push(part('Dikme', L70, [x, y, 0, k, k, h], s1, { note: `Üst uç ${ang}° açılı` })));
+    [[0, 0, H], [L - k, 0, H], [0, D - k, Hb], [L - k, D - k, Hb]].forEach(([x, y, h]) => parts.push(slopeTop('Dikme', L70, [x, y, 0, k, k], cz, s1, { note: `Üst uç ${ang}° açılı` })));
     const s2 = sb.add({ title: 'Taban çerçevesi ve latalar', text: 'Yerden 10 cm yükseğe ön ve arka taban kirişlerini dikmelere vidala; üzerine lataları 2 cm aralıkla diz (odun hava alsın).', hw: [[V.a570, 8], [V.a440, 0]] });
     parts.push(part('Taban kirişi', K95, [k, 12, 100, L - 2 * k, 45, 95], s2, { ex: [0, -120, 0] }));
     parts.push(part('Taban kirişi', K95, [k, D - 57, 100, L - 2 * k, 45, 95], s2, { ex: [0, 120, 0] }));
@@ -709,12 +709,12 @@ PROJECTS.push(
     for (let i = 0; i < ns; i++) parts.push(part('Taban latası', A95, [k + i * (95 + g), 0, 195, 95, D, 20], s2, { ex: [0, 0, 140] }));
     sb.steps[s2 - 1].hw = [[V.a570, 8], [V.a440, ns * 4]];
     const s3 = sb.add({ title: 'Üst kirişler ve yan kuşaklar', text: 'Ön ve arka üst kirişleri dikmelere bağla. Yanlara orta yükseklikte kuşak tahtası — odunu tutar, gövdeyi rijit yapar.', hw: [[V.a570, 8], [V.a440, 8]] });
-    parts.push(part('Üst kiriş', K95, [k, 12, H - 95, L - 2 * k, 45, 95], s3, { ex: [0, -120, 0] }));
+    parts.push(part('Üst kiriş', K95, [k, 12, Math.floor(cz(57)) - 95, L - 2 * k, 45, 95], s3, { ex: [0, -120, 0] }));
     parts.push(part('Üst kiriş', K95, [k, D - 57, Hb - 95, L - 2 * k, 45, 95], s3, { ex: [0, 120, 0] }));
     [-20, L].forEach(x => parts.push(part('Yan kuşak', A95, [x, 0, Math.round(Hb / 2), 20, D, 95], s3, { ex: [x < 0 ? -120 : 120, 0, 0] })));
     const s4 = sb.add({ title: 'Çatı', text: `Kontrplak çatıyı ${ang}° eğimle, önden ve arkadan 5 cm, yanlardan 5 cm taşırarak vidala; üzerine membran ya da oluklu levha kapla.`, hw: [[V.a450, Math.round(L / 150) * 2], ['Çatı membranı / oluklu levha', 1]] });
-    const nz = 18 / 2;
-    parts.push(strutX('Çatı', KON, -50, L + 100, -50, H + (H - Hb) * 50 / D + nz, D + 50, Hb - (H - Hb) * 50 / D + nz, 18, s4, { cutAngle: 0, ex: [0, 0, 220] }));
+    
+    parts.push(roofPanel('Çatı', KON, -50, L + 100, 0, H, D, Hb, 50, 50, 18, s4, { cutAngle: 0, ex: [0, 0, 220] }));
     return { parts, steps: sb.steps, warnings: L + 100 > 2440 ? ['Çatı kontrplak boyundan (244 cm) uzun; iki parça gerekir.'] : [] };
   },
 },

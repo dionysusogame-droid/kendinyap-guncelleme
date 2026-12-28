@@ -54,7 +54,7 @@ PROJECTS.push(
   build(p) {
     const { W, H, D, n } = p, a = 40 * Math.PI / 180, ta = Math.tan(a), B = 60, iw = W - 2 * T, g = (H - B - T) / n, hs = H + T * ta, parts = [], sb = stepper(), w = [];
     const s1 = sb.add({ title: 'Yanlar ve katlar', text: `Yanların üst kenarını 40° pahlı kes; dış yüz ${cm(H)}, iç yüz ${cm(hs)}. Katları ${cm(g)} adımla yanların arasına vidala, bazayı ekle.`, hw: [[V.s450, (n + 1) * 6 + 4]] });
-    [0, W - T].forEach(x => parts.push(part('Yan', MDF, [x, 0, 0, T, D, hs], s1, { ex: [x ? 160 : -160, 0, 0], band: hs + D, note: 'Üst kenar 40° pahlı' })));
+    [0, W - T].forEach(x => parts.push(polyPart('Yan', MDF, 'y', 0, D, [[x, 0], [x + T, 0], [x + T, x ? H : hs], [x, x ? hs : H]], s1, { ex: [x ? 160 : -160, 0, 0], band: hs + D, note: 'Üst kenar 40° pahlı' })));
     for (let i = 0; i <= n; i++) parts.push(part('Kat', MDF, [T, 0, B + i * g, iw, D, T], s1, { band: iw }));
     parts.push(part('Baza', MDF, [T, 20, 0, iw, T, B], s1, { ex: [0, -120, 0] }));
     const s2 = sb.add({ title: 'Bölmeler', text: 'Bölmeleri katlarda bir sola bir sağa kaydırarak vidala; şaşırtma vidalamayı da kolaylaştırır.', hw: [[V.s450, n * 6]] });
@@ -79,11 +79,11 @@ PROJECTS.push(
   ],
   build(p) {
     const sr = 120, r = tableFrame(p, { legMat: L45, k: 45, i: 20, shelves: [sr] }), { L, Wd, H } = p, n = r.steps.length;
-    const z1 = sr + 70, z2 = H - 18 - 95 - 5, y1 = 70, y2 = Wd - 70;
-    r.steps.splice(n - 1, 0, { title: 'Yan çaprazlar', text: 'Her yanda iki çıtayı ayakların arasına çapraz koy. Biri dışta, diğeri hemen arkasında kalır. Uçları yerinde işaretleyip kes, kesiştikleri yerden tek vidayla birbirine bağla.', hw: [[V.a440, 10]], tip: 'Önce ince vida yeri del; çıta ucu kolay çatlar.' });
-    [[22, 42], [L - 42, L - 62]].forEach(([a, b]) => {
-      r.parts.push(strutX('Çapraz', C45, a, 20, y1, z1, y2, z2, 45, n, { ex: [a < L / 2 ? -140 : 140, 0, 0] }));
-      r.parts.push(strutX('Çapraz', C45, b, 20, y2, z1, y1, z2, 45, n, { ex: [a < L / 2 ? -140 : 140, 0, 0] }));
+    const z1 = sr + 45, z2 = H - 18 - 95;
+    r.steps.splice(n - 1, 0, { title: 'Yan çaprazlar', text: 'Her yanda ayakların arasına alt kuşağı bağla. Üstüne X çaprazı kur: bir çıta boydan boya gider, ikincisi ortada iki parçadır ve birincinin iki yanına dayanır. Uçları yerinde işaretleyip kes, tutkalla ve vidala.', hw: [[V.a440, 20], [V.a570, 4]], tip: 'Önce ince vida yeri del; çıta ucu kolay çatlar.' });
+    [20, L - 40].forEach(a => {
+      const ex = [a < L / 2 ? -140 : 140, 0, 0];
+      r.parts.push(part('Alt yan kuşak', C45, [a, 65, sr, 20, Wd - 130, 45], n, { ex }), ...xBrace('x', 'Çapraz', C45, a, 20, 65, Wd - 65, z1, z2, 45, n, { ex }));
     });
     return r;
   },
@@ -312,7 +312,7 @@ PROJECTS.push(
     [-20, W].forEach(x => [zs - 45, zs + 200].forEach(z => parts.push(part('Yan çıta', C45, [x, 0, z, 20, D, 45], s2, { ex: [x < 0 ? -120 : 120, 0, 0] }))));
     const s3 = sb.add({ title: 'Sepet rafı', text: 'Raf çıtalarını her çerçevenin iki dikmesi arasına, dikmelerin önünden yatay bağla. Köşeleri yuvarlat, 2–3 kat yat verniği sür.', hw: [[V.a440, n * 4], [V.ayak, n * 2]] });
     for (let i = 0; i < n; i++) parts.push(part('Raf çıtası', L45, [45, i * st, zs - 45, W - 90, 45, 45], s3, { ex: [0, -140, 0] }));
-    for (let i = 0; i < n - 1; i++) parts.push(part('Ara raf çıtası', C45, [-20 + 20, i * st + 45 + 20, zs, W, 45, 20], s3, { ex: [0, 0, 100] }));
+    for (let i = 0; i < n - 1; i++) parts.push(part('Ara raf çıtası', C45, [-20, i * st + 45 + 20, zs, W + 40, 45, 20], s3, { ex: [0, 0, 100] }));
     if (n === 2) w.push('İki askılı yapıda taban dardır; arka dikmeyi duvara bağlayın.');
     return { parts, steps: sb.steps, warnings: w };
   },
@@ -329,16 +329,16 @@ PROJECTS.push(
   ],
   build(p) {
     const { W, H, D, n } = p, z0 = 160, al = Math.atan(W / 2 / H), deg = Math.round(al * 180 / Math.PI), off = T / 2 / Math.cos(al), parts = [], sb = stepper();
-    const half = z => W / 2 * (1 - (z - z0) / H) - off;
+    const eg = (W / 2 - off) / (H - off), xin = z => off + (z - z0) * eg + T / 2 * Math.hypot(1, eg);
     const s1 = sb.add({ title: 'Gövde ve ayak', text: 'Ayak tablasının ortasına iki gövde parçasını dik bağla. Ayak, rafın derinliğinden geniş tutulur; öne devrilmez.', hw: [[V.a450, 8]] });
     parts.push(part('Ayak', KON, [W / 2 - 160, -60, 0, 320, D + 120, T], s1));
     [W / 2 - 70, W / 2 + 70 - T].forEach(x => parts.push(part('Gövde', KON, [x, 0, T, T, D, z0 - 2 * T], s1, { ex: [0, 0, 100] })));
     const s2 = sb.add({ title: 'Taban rafı ve kenarlar', text: `Kenarların tepe uçlarını ${deg}° kes, tepede birleştir. Alt uçlarını taban rafına ${deg}° eğimle vidala.`, hw: [[V.a450, 10]] });
     parts.push(part('Taban rafı', KON, [0, 0, z0 - T, W, D, T], s2));
-    parts.push(strutY('Eğik kenar', KON, 0, D, off, z0, W / 2 - 2, z0 + H - off, T, s2, { ex: [-120, 0, 60] }));
-    parts.push(strutY('Eğik kenar', KON, 0, D, W - off, z0, W / 2 + 2, z0 + H - off, T, s2, { ex: [120, 0, 60] }));
+    parts.push(strutY('Eğik kenar', KON, 0, D, off, z0, W / 2, z0 + H - off, T, s2, { ex: [-120, 0, 60] }));
+    parts.push(strutY('Eğik kenar', KON, 0, D, W - off, z0, W / 2, z0 + H - off, T, s2, { ex: [120, 0, 60] }));
     const s3 = sb.add({ title: 'Raflar', text: `Rafların iki ucunu ${deg}° pahlı kes; verilen boy alt yüzdeki uzun kenardır. Kenarların dışından vidala.`, hw: [[V.a440, n * 4]] });
-    for (let i = 1; i <= n; i++) { const z = z0 + H * 0.82 * i / (n + 0.4), h = half(z); parts.push(part('Raf ' + i, KON, [W / 2 - h, 0, z, 2 * h, D, T], s3, { ex: [0, -200, 0], note: `Uçlar ${deg}° pahlı` })); }
+    for (let i = 1; i <= n; i++) { const z = z0 + H * 0.82 * i / (n + 0.4), a = xin(z), b = xin(z + T); parts.push(polyPart('Raf ' + i, KON, 'y', 0, D, [[a, z], [W - a, z], [W - b, z + T], [b, z + T]], s3, { ex: [0, -200, 0], note: `Uçlar ${deg}° pahlı` })); }
     sb.add({ title: 'Son işlem ve duvar', text: 'Kenarları yuvarlat, boyayı sür. Üstten küçük bir köşebentle duvara bağla. Işık için yalnızca pilli ya da düşük voltajlı LED kullan.', hw: [[V.lk, 1], [V.dubel, 1]] });
     return { parts, steps: sb.steps, warnings: [] };
   },

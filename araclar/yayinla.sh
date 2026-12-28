@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -n "${1:-}" ] || { echo "not gerekli"; exit 1; }
 node araclar/test.js www
+node araclar/denetim.js www || { echo 'Denetim hatası: havada ya da iç içe parça var, yayınlanmadı'; exit 1; }
 python3 - "$1" <<'P'
 import json,os,sys
 v=json.load(open('version.json')); n=max(int(open('www/version.txt').read()),v['web'])+1

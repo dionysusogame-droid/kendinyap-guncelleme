@@ -45,7 +45,9 @@ const cm = v => fmt(v) + ' cm';
 /** Parçanın kesim ölçüsü: {L, W, T} */
 function cutSize(part) {
   const m = MATS[part.mat];
-  const d = [part.box[3], part.box[4], part.box[5]].map(r1);
+  // açılı kesimde stok boyu sivri uçtan sivri uca ölçülür
+  const ext = part.cut ? (part.rot.ax === 'x' ? part.box[4] : part.box[3]) / 2 * (Math.abs(part.cut[0]) + Math.abs(part.cut[1])) : 0;
+  const d = [part.box[3], part.box[4], part.box[5] + ext].map(r1);
   if (m.type === 'sheet') {
     // kalınlığa en yakın boyut = kalınlık
     let ti = 0, best = 1e9;
@@ -54,18 +56,55 @@ function cutSize(part) {
     return { L: o[0], W: o[1], T: m.t };
   }
   const s = d.slice().sort((a, b) => b - a);
+  if (part.strut) return { L: r1(part.box[5] + ext), W: m.b, T: m.a };
   return { L: s[0], W: m.b, T: m.a };
+}
+
+/** Profilli düz parça: ax ekseni boyunca t kalınlığında, pts dışbükey profil */
+function polyPart(name, mat, ax, at, t, pts, step, extra) {
+  const u = pts.map(q => q[0]), v = pts.map(q => q[1]), u0 = Math.min(...u), v0 = Math.min(...v), du = Math.max(...u) - u0, dv = Math.max(...v) - v0;
+  return Object.assign({ name, mat, step, poly: { ax, pts }, box: ax === 'x' ? [at, u0, v0, t, du, dv] : ax === 'y' ? [u0, at, v0, du, t, dv] : [u0, v0, at, du, dv, t] }, extra || {});
+}
+/**
+ * İki dikme ya da kuşak arasına X çapraz: biri boydan, diğeri ortada iki parça (geçme gerekmez).
+ * ax 'x' ise y-z düzleminde (x..x+dx), 'y' ise x-z düzleminde. a0..a1 yatay, z0..z1 düşey iç açıklık, w çıta eni.
+ */
+function xBrace(ax, name, mat, at, t, a0, a1, z0, z1, w, step, extra) {
+  const [p, q] = diagEnds(a0, a1, z0, z1, w), o = h => Object.assign({}, extra, { hz: h }), f = ax === 'x' ? strutX : strutY, m = [(p[0] + q[0]) / 2, (z0 + z1) / 2], n = name + ' (yarım)';
+  return [f(name, mat, at, t, p[0], z0, q[0], z1, w, step, o([z0, z1])), f(n, mat, at, t, q[0], z0, m[0], m[1], w, step, o([z0])), f(n, mat, at, t, p[0], z1, m[0], m[1], w, step, o([z1]))];
+}
+/** Köşeden köşeye çaprazın uç merkezleri: w enindeki eleman a0..a1 aralığından taşmaz */
+function diagEnds(a0, a1, z0, z1, w) {
+  let e = w / 2;
+  for (let i = 0; i < 8; i++) { const du = a1 - a0 - 2 * e, dz = z1 - z0, L = Math.hypot(du, dz); e = w / 2 * L / dz; }
+  return [[a0 + e, z0], [a1 - e, z1]];
+}
+/** Tepesi eğimli kesilen dikme ya da duvar: b = [x, y, z0, dx, dy], zt(y) = üst kenar yüksekliği (x-z düz, y boyunca eğimli) */
+function slopeTop(name, mat, b, zt, step, extra) {
+  const [x, y, z, dx, dy] = b;
+  return polyPart(name, mat, 'x', x, dx, [[y, z], [y + dy, z], [y + dy, zt(y + dy)], [y, zt(y)]], step, extra);
+}
+/** Eğimli çatı paneli: alt yüzü (y0,z0) ve (y1,z1) noktalarından geçer, önden o0 arkadan o1 taşar */
+function roofPanel(name, mat, x, dx, y0, z0, y1, z1, o0, o1, th, step, extra) {
+  const L = Math.hypot(y1 - y0, z1 - z0), c = (y1 - y0) / L, s = (z1 - z0) / L, k = s / c, a = y0 - o0, b = y1 + o1, m = (a + b) / 2;
+  return part(name, mat, [x, m - s * th / 2 - (b - a) / c / 2, z0 + (m - y0) * k + c * th / 2 - th / 2, dx, (b - a) / c, th], step, Object.assign({ rot: { ax: 'x', deg: Math.atan2(s, c) * 180 / Math.PI }, cutAngle: 0 }, extra || {}));
 }
 
 /** Projeyi derle: parça harfleri, gruplu kesim listesi */
 function compile(project, params) {
   const res = project.build(params);
   const parts = res.parts;
+  fitStruts(parts);
   const groups = [];
   const map = {};
   parts.forEach(p => {
     const c = cutSize(p);
-    const note = p.note || (p.rot && p.rot.deg && p.cutAngle !== 0 ? `Uçlar ${Math.round(p.cutAngle != null ? p.cutAngle : Math.abs(((p.rot.deg + 90) % 180) - 90))}° açılı kesilir (boy orta hattan)` : '');
+    let note = p.note || '';
+    if (p.cut) {
+      const g = p.cut.map(k => Math.round(Math.atan(Math.abs(k)) * 180 / Math.PI));
+      const ct = g[0] === g[1] ? (g[0] ? `Uçlar ${g[0]}° açılı kesilir` : '') : `Uç kesimleri: ${g[0]}° ve ${g[1]}°`;
+      if (ct) note = (note ? note + ' · ' : '') + ct + ' (boy sivri uçtan)';
+    }
     const k = p.mat + '|' + p.name + '|' + c.L + '|' + c.W + '|' + note;
     if (!map[k]) {
       map[k] = { key: '', name: p.name, mat: p.mat, L: c.L, W: c.W, T: c.T, qty: 0, band: 0, grain: !!p.grain, note };
@@ -168,21 +207,150 @@ function rotFn(p, off) {
   if (!p.rot || !p.rot.deg) return null;
   const [x, y, z, dx, dy, dz] = p.box, r = p.rot, t = r.deg * Math.PI / 180, C = Math.cos(t), S = Math.sin(t);
   const c = r.c ? [r.c[0] + off[0], r.c[1] + off[1], r.c[2] + off[2]] : [x + dx / 2 + off[0], y + dy / 2 + off[1], z + dz / 2 + off[2]];
+  if (p.cut) {
+    // eğik elemanın iki ucu yerel z boyunca kaydırılır (açılı kesim); yanal eksen: x dönüşünde y, y dönüşünde x
+    const [s0, s1] = p.cut, la = r.ax === 'x' ? 1 : 0, zc = z + off[2], base = rotFn(Object.assign({}, p, { cut: null }), off);
+    return q => { const k = (q[2] - zc) / dz, w = q.slice(); w[2] += ((1 - k) * s0 + k * s1) * (q[la] - c[la]); return base(w); };
+  }
   if (r.ax === 'x') return q => [q[0], c[1] + (q[1] - c[1]) * C - (q[2] - c[2]) * S, c[2] + (q[1] - c[1]) * S + (q[2] - c[2]) * C];
   if (r.ax === 'y') return q => [c[0] + (q[0] - c[0]) * C + (q[2] - c[2]) * S, q[1], c[2] - (q[0] - c[0]) * S + (q[2] - c[2]) * C];
   return q => [c[0] + (q[0] - c[0]) * C - (q[1] - c[1]) * S, c[1] + (q[0] - c[0]) * S + (q[1] - c[1]) * C, q[2]];
 }
 function rotNorm(p) {
   if (!p.rot || !p.rot.deg) return n => n;
-  const f = rotFn(Object.assign({}, p, { box: [0, 0, 0, 0, 0, 0], rot: Object.assign({}, p.rot, { c: [0, 0, 0] }) }), [0, 0, 0]);
+  const f = rotFn(Object.assign({}, p, { cut: null, box: [0, 0, 0, 0, 0, 0], rot: Object.assign({}, p.rot, { c: [0, 0, 0] }) }), [0, 0, 0]);
   return n => f(n);
+}
+/** Profilli parçanın iki yüzündeki köşeler: [ön..., arka...] */
+function polyVerts(p, off) {
+  const { ax, pts } = p.poly, [x, y, z, dx, dy, dz] = p.box, [a, b, c] = off || [0, 0, 0], out = [];
+  for (const e of [0, 1]) pts.forEach(([u, v]) => out.push(ax === 'x' ? [x + e * dx + a, u + b, v + c] : ax === 'y' ? [u + a, y + e * dy + b, v + c] : [u + a, v + b, z + e * dz + c]));
+  return out;
 }
 /** Parçanın dünya köşeleri (döndürülmüş) */
 function partCorners(p, off) {
   off = off || [0, 0, 0];
+  if (p.poly) return polyVerts(p, off);
   const [x, y, z, dx, dy, dz] = p.box, f = rotFn(p, off) || (q => q), out = [];
   for (const a of [x, x + dx]) for (const b of [y, y + dy]) for (const cc of [z, z + dz]) out.push(f([a + off[0], b + off[1], cc + off[2]]));
   return out;
+}
+
+/* ---------------- katı geometri: uç oturtma ve temas ---------------- */
+const HEX = [[1, 3, 7, 5], [0, 4, 6, 2], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]];
+const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const vunit = a => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : null; };
+/** Parçanın 8 köşesi (bit sırası x,y,z) ve yüz normalleri */
+function solidOf(p, off) {
+  off = off || [0, 0, 0];
+  if (p.poly) {
+    const v = polyVerts(p, off), m = p.poly.pts.length, n = [p.poly.ax === 'x' ? [1, 0, 0] : p.poly.ax === 'y' ? [0, 1, 0] : [0, 0, 1]], e = [[0, m]];
+    for (let i = 0; i < m; i++) { const j = (i + 1) % m, u = vunit(vcross(vsub(v[j], v[i]), n[0])); e.push([i, j]); if (u && !n.some(k => Math.abs(vdot(k, u)) > 0.9999)) n.push(u); }
+    return { v, n, e };
+  }
+  const [x, y, z, dx, dy, dz] = p.box, f = rotFn(p, off) || (q => q), v = [];
+  for (let i = 0; i < 8; i++) v.push(f([x + off[0] + (i & 1 ? dx : 0), y + off[1] + (i & 2 ? dy : 0), z + off[2] + (i & 4 ? dz : 0)]));
+  const n = [];
+  if (!p.rot || !p.rot.deg) n.push([1, 0, 0], [0, 1, 0], [0, 0, 1]);
+  else HEX.forEach(h => { const u = vunit(vcross(vsub(v[h[1]], v[h[0]]), vsub(v[h[3]], v[h[0]]))); if (u && !n.some(m => Math.abs(vdot(m, u)) > 0.9999)) n.push(u); });
+  return { v, n };
+}
+function axisGap(A, B, n) {
+  let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+  for (const q of A.v) { const d = vdot(q, n); if (d < a0) a0 = d; if (d > a1) a1 = d; }
+  for (const q of B.v) { const d = vdot(q, n); if (d < b0) b0 = d; if (d > b1) b1 = d; }
+  return b0 - a1 > a0 - b1 ? { gap: b0 - a1, dir: 1 } : { gap: a0 - b1, dir: -1 };
+}
+/** En büyük ayırma boşluğu: >0 ayrık, ~0 temas, <0 iç içe */
+function satGap(A, B, edges) {
+  const ax = A.n.concat(B.n), E = [[0, 1], [0, 2], [0, 4], [3, 7], [5, 7]];
+  if (edges) for (const a of A.e || E) for (const b of B.e || E) { const m = vunit(vsub(A.v[a[1]], A.v[a[0]])), k = vunit(vsub(B.v[b[1]], B.v[b[0]])), u = m && k && vunit(vcross(m, k)); if (u) ax.push(u); }
+  let best = { gap: -1e9 };
+  for (const n of ax) { const g = axisGap(A, B, n); if (g.gap > best.gap + 1e-7) best = { gap: g.gap, dir: g.dir, n }; }
+  best.axes = ax; return best;
+}
+/** Eğik elemanların uçlarını dayandıkları yüzeye kadar uzatır/kısaltır ve o yüzeye göre keser */
+function fitStruts(parts) {
+  const S = parts.filter(p => p.strut);
+  if (!S.length) return;
+  const ends = p => {
+    const [x, y, z, dx, dy, dz] = p.box, t = p.rot.deg * Math.PI / 180, X = p.rot.ax === 'x', cu = X ? y + dy / 2 : x + dx / 2, cz = z + dz / 2, th = X ? dy : dx;
+    const d = X ? [-Math.sin(t), Math.cos(t)] : [Math.sin(t), Math.cos(t)];
+    return { X, L: dz, th, d, a: [cu - d[0] * dz / 2, cz - d[1] * dz / 2], b: [cu + d[0] * dz / 2, cz + d[1] * dz / 2], e0: X ? x : y, e1: X ? x + dx : y + dy };
+  };
+  const E = new Map(); S.forEach(p => E.set(p, ends(p)));
+  const poly = (q, X) => {
+    if (q.rot && q.rot.deg) {
+      if ((q.rot.ax === 'x') !== X || q.rot.ax === 'z') return null;
+      const c = solidOf(Object.assign({}, q, { cut: null })).v, k = X ? 1 : 0;
+      const pts = c.filter((_, i) => X ? !(i & 1) : !(i & 2)).map(v => [v[k], v[2]]), m = pts.reduce((s, v) => [s[0] + v[0] / 4, s[1] + v[1] / 4], [0, 0]);
+      return pts.sort((u, v) => Math.atan2(u[1] - m[1], u[0] - m[0]) - Math.atan2(v[1] - m[1], v[0] - m[0]));
+    }
+    if (q.poly && q.poly.ax === (X ? 'x' : 'y')) return q.poly.pts;
+    const [x, y, z, dx, dy, dz] = q.box, u = X ? y : x, w = X ? dy : dx;
+    return [[u, z], [u + w, z], [u + w, z + dz], [u, z + dz]];
+  };
+  // iki uç arasında dikme gibi bir parça varsa uçlar birbirine değil ona oturur
+  const ara = (s, m) => parts.some(q => {
+    if (q.strut || (q.rot && q.rot.deg) || q.poly) return false;
+    const [x, y, z, dx, dy, dz] = q.box, u = s.X ? y : x, w = s.X ? dy : dx, e0 = s.X ? x : y, e1 = e0 + (s.X ? dx : dy);
+    return Math.min(e1, s.e1) - Math.max(e0, s.e0) >= 5 && m[0] > u + 2 && m[0] < u + w - 2 && m[1] > z + 2 && m[1] < z + dz - 2;
+  });
+  const out = new Map();
+  S.forEach(p => {
+    if (p.strut === 'free') return;
+    const s = E.get(p), res = [null, null], roof = /^Çatı( pane|$)/.test(p.name);
+    [0, 1].forEach(w => {
+      const P = w ? s.b : s.a, d = w ? s.d : [-s.d[0], -s.d[1]];
+      let hit = null;
+      const tryLine = (A, B, lo, hi) => {
+        const e = [B[0] - A[0], B[1] - A[1]], den = d[0] * e[1] - d[1] * e[0], el = Math.hypot(e[0], e[1]);
+        if (Math.abs(den) < 0.3 * el) return; // yüzeyle açı 17°'den küçük: yan yana duruyor
+        const t = ((A[0] - P[0]) * e[1] - (A[1] - P[1]) * e[0]) / den, r = ((A[0] - P[0]) * d[1] - (A[1] - P[1]) * d[0]) / den;
+        if (r < -1e-6 || r > 1 + 1e-6 || t < lo || t > hi) return;
+        if (!hit || t < hit.t) hit = { t, e: [e[0] / el, e[1] / el] };
+      };
+      parts.forEach(q => {
+        if (q === p || (q.rot && !q.rot.deg)) return;
+        const e0 = s.X ? q.box[0] : q.box[1], e1 = e0 + (s.X ? q.box[3] : q.box[4]);
+        if (Math.min(e1, s.e1) - Math.max(e0, s.e0) < 5) return;
+        const g = poly(q, s.X); if (!g) return;
+        const o = E.get(q);
+        // q'nun ucu benim gövdeme dayanıyorsa (T birleşim) onu ben değil o keser
+        if (o && [o.a, o.b].some(Q => { const u = (Q[0] - s.a[0]) * s.d[0] + (Q[1] - s.a[1]) * s.d[1], n = Math.abs((Q[0] - s.a[0]) * s.d[1] - (Q[1] - s.a[1]) * s.d[0]); return u > s.th && u < s.L - s.th && n < s.th / 2 + o.th * 0.6; })) return;
+        if (o && q.strut !== 'free') {
+          // gönyeli birleşim: iki eğik elemanın uçları buluşuyorsa açıortaydan kes
+          for (const v of [0, 1]) {
+            const Q = v ? o.b : o.a, f = v ? o.d : [-o.d[0], -o.d[1]];
+            if (Math.hypot(Q[0] - P[0], Q[1] - P[1]) > 1.6 * Math.max(s.th, o.th) + 12) continue;
+            const den = d[0] * f[1] - d[1] * f[0]; if (Math.abs(den) < 0.15) continue;
+            const t = ((Q[0] - P[0]) * f[1] - (Q[1] - P[1]) * f[0]) / den, m = Math.hypot(d[0] + f[0], d[1] + f[1]);
+            if (m < 0.2 || Math.abs(t) > 2.5 * s.th + 40 || ara(s, [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2])) continue;
+            if (!hit || t < hit.t || roof) hit = { t, e: [(d[0] + f[0]) / m, (d[1] + f[1]) / m] };
+            return;
+          }
+        }
+        if (roof) return; // çatı paneli yalnız mahyada gönyelenir
+        for (let i = 0; i < g.length; i++) tryLine(g[i], g[(i + 1) % g.length], -0.45 * s.L, p.reach || 70);
+      });
+      (p.hz || []).forEach(z => tryLine([-1e5, z], [1e5, z], -0.45 * s.L, p.reach || 70));
+      (p.vt || []).forEach(u => tryLine([u, -1e5], [u, 1e5], -0.45 * s.L, p.reach || 70));
+      if (d[1] < -0.2 && !roof) tryLine([-1e5, 0], [1e5, 0], -0.45 * s.L, 45);
+      if (hit) {
+        const l = s.X ? [s.d[1], -s.d[0]] : [s.d[1], -s.d[0]], al = hit.e[0] * s.d[0] + hit.e[1] * s.d[1], be = hit.e[0] * l[0] + hit.e[1] * l[1];
+        if (Math.abs(be) > 0.05) res[w] = { P: [P[0] + d[0] * hit.t, P[1] + d[1] * hit.t], k: al / be };
+      }
+    });
+    if (res[0] || res[1]) out.set(p, res);
+  });
+  out.forEach((res, p) => {
+    const s = E.get(p), a = res[0] ? res[0].P : s.a, b = res[1] ? res[1].P : s.b, L = (b[0] - a[0]) * s.d[0] + (b[1] - a[1]) * s.d[1];
+    if (L < 20) return;
+    const cu = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2;
+    if (s.X) p.box = [p.box[0], cu - s.th / 2, cz - L / 2, p.box[3], s.th, L]; else p.box = [cu - s.th / 2, p.box[1], cz - L / 2, s.th, p.box[4], L];
+    p.cut = [res[0] ? res[0].k : 0, res[1] ? res[1].k : 0];
+  });
 }
 
 /* ---------------- 3B izometrik çizici ---------------- */
@@ -220,7 +388,7 @@ function render3D(parts, o) {
       b.pn = b.rn(ax); b.thin = dims[ti];
       b.pc = b.rf([x + dx / 2 + off[0], y + dy / 2 + off[1], z + dz / 2 + off[2]]);
     }
-    if (b.rf) { const cs = partCorners(p, off); b.bmin = b.min; b.bmax = b.max; b.min = [0, 1, 2].map(k => Math.min(...cs.map(q => q[k]))); b.max = [0, 1, 2].map(k => Math.max(...cs.map(q => q[k]))); }
+    if (b.rf && !p.poly) { const cs = partCorners(p, off); b.bmin = b.min; b.bmax = b.max; b.min = [0, 1, 2].map(k => Math.min(...cs.map(q => q[k]))); b.max = [0, 1, 2].map(k => Math.max(...cs.map(q => q[k]))); }
     vis.push(b);
   });
   if (!vis.length) return '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
@@ -238,7 +406,13 @@ function render3D(parts, o) {
 
   let mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9;
   vis.forEach(b => {
-    if (b.rf) b.faces = FACES.filter(F => visible(b.rn(F.n))).map(F => ({ F, pts: F.v(b.bmin, b.bmax).map(q => { const r = b.rf(q); return P(r[0], r[1], r[2]); }) }));
+    if (b.p.poly) {
+      const v = polyVerts(b.p, b.off), m = v.length / 2, mid = v.reduce((s, q) => [s[0] + q[0] / v.length, s[1] + q[1] / v.length, s[2] + q[2] / v.length], [0, 0, 0]), L = [];
+      for (let i = 0; i < m; i++) { const j = (i + 1) % m; L.push([v[i], v[j], v[m + j], v[m + i]]); }
+      L.push(v.slice(0, m), v.slice(m));
+      b.faces = [];
+      L.forEach(q => { let u = vunit(q.length > 2 ? vcross(vsub(q[1], q[0]), vsub(q[2], q[0])) : [0, 0, 0]); if (!u) return; if (vdot(u, vsub(q[0], mid)) < 0) u = [-u[0], -u[1], -u[2]]; if (visible(u)) b.faces.push({ F: { f: u[2] > 0.3 ? 1 : u[2] < -0.3 ? 0.6 : Math.abs(u[1]) > Math.abs(u[0]) ? (u[1] < 0 ? 0.86 : 0.8) : (u[0] < 0 ? 0.72 : 0.76) }, pts: q.map(t => P(t[0], t[1], t[2])) }); });
+    } else if (b.rf) b.faces = FACES.filter(F => { const q = F.v(b.bmin, b.bmax).map(b.rf); return visible(vcross(vsub(q[1], q[0]), vsub(q[3], q[0]))); }).map(F => ({ F, pts: F.v(b.bmin, b.bmax).map(q => { const r = b.rf(q); return P(r[0], r[1], r[2]); }) }));
     else b.faces = FACES.filter(F => visible(F.n)).map(F => ({ F, pts: F.v(b.min, b.max).map(q => P(q[0], q[1], q[2])) }));
     let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
     b.faces.forEach(fc => fc.pts.forEach(q => { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); }));
@@ -277,9 +451,25 @@ function render3D(parts, o) {
   // ressam sıralaması (eksen ayırma + topolojik)
   const n = vis.length, before = vis.map(() => []), indeg = new Array(n).fill(0);
   const eps = 0.01;
+  // ekrandaki dış hat (dışbükey): gerçekten üst üste binmeyen çiftlere sıra koşulu koyma
+  const hull = b => {
+    if (b.hull) return b.hull;
+    b.so = b.so || solidOf(b.p, b.off);
+    const q = b.so.v.map(v => P(v[0], v[1], v[2])).sort((u, v) => u[0] - v[0] || u[1] - v[1]), half = l => {
+      const h = [];
+      l.forEach(p => { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (p[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (p[0] - h[h.length - 2][0]) <= 1e-9) h.pop(); h.push(p); });
+      h.pop(); return h;
+    };
+    return (b.hull = half(q).concat(half(q.slice().reverse())));
+  };
+  const apart = (A, B) => A.some((p, i) => {
+    const q = A[(i + 1) % A.length], nx = q[1] - p[1], ny = p[0] - q[0], L = Math.hypot(nx, ny) || 1, c = p[0] * nx + p[1] * ny;
+    return B.every(t => (t[0] * nx + t[1] * ny - c) / L > -0.5);
+  });
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
     const a = vis[i], b = vis[j];
     if (a.sb[2] <= b.sb[0] || b.sb[2] <= a.sb[0] || a.sb[3] <= b.sb[1] || b.sb[3] <= a.sb[1]) continue;
+    if (apart(hull(a), hull(b)) || apart(hull(b), hull(a))) continue;
     let aBehind = null;
     let clash = false;
     for (let k = 0; k < 3; k++) {
@@ -291,13 +481,11 @@ function render3D(parts, o) {
       if (aBehind === null) aBehind = r; else if (aBehind !== r) clash = true;
     }
     if (clash) continue; // iki eksen ters sıra veriyorsa parçalar birbirini örtemez
-    if (aBehind === null && (a.rf || b.rf)) {
-      // eğik ince parça: diğer parçanın merkezi düzlemin kamera tarafındaysa o öndedir
-      const r = a.rf && b.rf ? (a.thin <= b.thin ? a : b) : (a.rf ? a : b), o2 = r === a ? b : a;
-      const oc = [(o2.min[0] + o2.max[0]) / 2, (o2.min[1] + o2.max[1]) / 2, (o2.min[2] + o2.max[2]) / 2];
-      const d = r.pn[0] * (oc[0] - r.pc[0]) + r.pn[1] * (oc[1] - r.pc[1]) + r.pn[2] * (oc[2] - r.pc[2]);
-      const cam = -(r.pn[0] * g[0] + r.pn[1] * g[1] + r.pn[2] * g[2]);
-      if (Math.abs(d) > 1e-6 && Math.abs(cam) > 1e-6) { const otherFront = (d > 0) === (cam > 0); aBehind = r === a ? otherFront : !otherFront; }
+    if (aBehind === null && (a.rf || b.rf || a.p.poly || b.p.poly)) {
+      // ayıran düzlemi bul: hangi parça kameradan uzak taraftaysa o arkadadır
+      a.so = a.so || solidOf(a.p, a.off); b.so = b.so || solidOf(b.p, b.off);
+      const q = satGap(a.so, b.so);
+      if (q.gap > -4) { const k = vdot(q.n, g) * q.dir; if (Math.abs(k) < 1e-6) continue; aBehind = k < 0; }
     }
     if (aBehind === null) aBehind = a.depth > b.depth;
     if (aBehind) { before[i].push(j); indeg[j]++; } else { before[j].push(i); indeg[i]++; }

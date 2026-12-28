@@ -91,7 +91,7 @@ PROJECTS.push(
   },
 },
 {
-  id: 'kahve-kosesi', name: 'Kahve Köşesi Dolabı', cat: 'Mutfak', level: 3, time: '1–2 gün', src: 'populer',
+  id: 'kahve-kosesi', ayri: ' Kapak', name: 'Kahve Köşesi Dolabı', cat: 'Mutfak', level: 3, time: '1–2 gün', src: 'populer',
   desc: 'Altta çekmece ve kapaklı dolap, tezgahta kahve makinesi, üstte fincan rafları. İki ayrı gövde olduğu için taşıması kolaydır.',
   tools: [...BASE_TOOLS, ...SHEET_TOOLS, ...D_TOOLS, 'Çekiç', '60 mm panç ucu (kablo deliği)'],
   extras: ['Ahşap tutkalı (D3)', 'Tezgah için su bazlı vernik'],
@@ -456,8 +456,8 @@ PROJECTS.push(
     parts.push(part('Kanat', KON, [W + 45, 0, H - t, wl, D, t], s5, { ex: [160, 0, 0] }));
     const s6 = sb.add({ title: 'Payandalar', text: `Her kanada iki payanda. Üst ucu, kanadın altına menteşe kenarından ${cm(a)} uzakta küçük menteşeyle bağla. Alt ucu yuvaya basar; kancayla kilitle ki kanat yukarı kalkınca kurtulmasın. İnerken payanda kanadın altına, dışa doğru yatar.`, hw: [['Yaprak menteşe 40 mm', 4], ['Kapı kancası (çengel + halka)', 4], [V.s416, 16]], tip: 'Payandayı 2–3 mm uzun kes, kanadı mastarla testere tablasına hizalayıp ucu alıştırarak kısalt.' });
     sy.forEach(y => {
-      parts.push(strutY('Payanda', C45, y, 45, -12, H - t - hx + 14, -hx + 12, H - t - 10, 20, s6, { ex: [-120, 0, -80] }));
-      parts.push(strutY('Payanda', C45, y, 45, W + 12, H - t - hx + 14, W + hx - 12, H - t - 10, 20, s6, { ex: [120, 0, -80] }));
+      parts.push(strutY('Payanda', C45, y, 45, -26, H - t - hx + 14, -hx - 2, H - t - 10, 20, s6, { ex: [-120, 0, -80] }));
+      parts.push(strutY('Payanda', C45, y, 45, W + 26, H - t - hx + 14, W + hx + 2, H - t - 10, 20, s6, { ex: [120, 0, -80] }));
     });
     sb.add({ title: 'Testereyi bağla ve dene', text: 'Testereyi tablaya dört civatayla bağla. Fiş çekiliyken kafayı bütün açılara çevir, yanlara ve kadrona değmediğine bak. Kesimden önce dört freni de kilitle. Kanatlar yalnız iş parçasını destekler; üstüne oturma, ağır yük koyma.', hw: [['M8×50 civata + pul + fiberli somun', 4]] });
     if (W + 2 * (45 + wl) > 2000) w.push('Kanatlar açıkken toplam genişlik ' + cm(W + 2 * (45 + wl)) + '; atölyede bu yeri ayırın.');
