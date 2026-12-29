@@ -1,9 +1,9 @@
 {
-  "web": 18,
+  "web": 19,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "41 yeni proje: atölye düzeni, banklar, çocuk sırası, divan, büfe, kuş yemlikleri",
+  "notes": "4 yeni proje: gizli kum kaplı kedi dolabı, evcil hayvan rampası, köpek evi konsolu, C sehpa",
   "files": [
     "app.js",
     "engine.js",
@@ -12,6 +12,7 @@
     "projects10.js",
     "projects11.js",
     "projects12.js",
+    "projects13.js",
     "projects2.js",
     "projects3.js",
     "projects4.js",
