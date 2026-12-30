@@ -1,9 +1,9 @@
 {
-  "web": 19,
+  "web": 20,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "4 yeni proje: gizli kum kaplı kedi dolabı, evcil hayvan rampası, köpek evi konsolu, C sehpa",
+  "notes": "4 yeni proje: süpürge dolabı, pikap ve plak dolabı, petek örtüsü, anahtar dolabı",
   "files": [
     "app.js",
     "engine.js",
