@@ -217,4 +217,108 @@ PROJECTS.push(
     return K.end();
   },
 },
+{
+  id: 'damacana-dolabi', name: 'Damacana Dolabı', cat: 'Mutfak', level: 2, time: '5–6 saat', src: 'populer',
+  desc: '19 litrelik damacana kapağın arkasında durur, tezgah üstü pompanın hortumu delikten iner. Üstte bardak gözü, istersen yanında yedek damacana yeri var.',
+  tools: [...TLV, ...D_TOOLS, 'Çekiç', '40 mm delik testeresi', 'Su terazisi'],
+  extras: [TK, 'Sıhhi silikon', 'Su bazlı vernik (kesim ve delik kenarları için)', 'Plastik damla tepsisi', 'Tezgah üstü hortumlu damacana pompası'],
+  params: [pq('n', 'Damacana gözü', 1, 2, 1, 2, 'adet'), pq('g', 'Göz iç genişliği', 300, 380, 10, 320), pq('D', 'Derinlik', 360, 450, 10, 400), pq('H', 'Yükseklik', 830, 950, 10, 870)],
+  build(p) {
+    const { n, g, D, H } = p, K = kit(), B = 60, hd = 580, W = n * g + (n + 1) * T, iw = W - 2 * T, z0 = B + T, zr = z0 + hd, zu = zr + T, hu = H - T - zu, xs = Array.from({ length: n }, (_, i) => T + i * (g + T));
+    const s = K.S('Gövde', `Alt tablayı ${cm(B)} yükseğe, üst tablayı en üste yanların arasına bağla. Bazayı 2 cm içeriden koy.`, [[V.s450, 16]], { tip: 'Alt tablanın dört kenarını ve bütün delikleri vernikle. MDF-Lam suyu kesim yerinden çeker, oradan şişer.' });
+    carcass(K.parts, { W, H, D, B, s });
+    K.S(n > 1 ? 'Ara dikme ve bardak rafı' : 'Bardak rafı', `Rafı alt tabladan net ${cm(hd)} yukarıya, yanların dışından bağla.${n > 1 ? ` Ara dikmeyi altına, ${cm(g)} net aralıkla koy; alttan ve üstten üçer vida at.` : ''} Damacananın boyu 49 cm kadardır, kalan pay hortumun kıvrılması içindir.`, [[V.s450, n > 1 ? 12 : 6]]);
+    K.P('Bardak rafı', MDF, T, 0, zr, iw, D, T, [0, -240, 0], { band: iw, note: 'Ø4 cm hortum deliği açılır' });
+    if (n > 1) K.P('Ara dikme', MDF, T + g, 0, z0, T, D, hd, [0, -240, 0], { band: hd });
+    K.S('Taban destekleri', 'Gövdeyi yan yatır. Her gözün tam ortasına, alt tablanın altına bir destek koy; bazanın önünden ve alt tablanın üstünden vidala. Dolu damacana 20 kg kadardır, ağırlık buradan zemine iner; atlama.', [[V.s450, 4 * n]]);
+    xs.forEach(x => K.P('Taban desteği', MDF, x + g / 2 - T / 2, 20 + T, 0, T, D - 20 - T, B, [0, 0, -120]));
+    K.S('Hortum deliği', `Üst tablada ve bardak rafında 4 cm çapında birer delik aç. İkisi üst üste gelsin: sol yanın dışından ${cm(T + g / 2)}, arka kenardan ${cm(100)} içeride. Kenarlarını zımparala, vernikle.`, [], { tip: 'Deliği önce üst tablada aç, içinden kalemle ya da ince matkap ucuyla rafı işaretle; hortum düz iner.' });
+    K.S('Arkalık', 'Köşegenleri eşitle, arkalığı çivile. Tabanın iç birleşimlerine silikon çek; dökülen su gövdeye girmesin.', [[V.civi, nails(2 * (W + H) + iw + (n - 1) * hd)]], { yaw: 145 });
+    K.P('Arkalık', ARK, 0, D, 0, W, 3, H, [0, 220, 0]);
+    const d = K.S(n > 1 ? 'Kapaklar' : 'Kapak', `${n > 1 ? 'İki kapağı' : 'Kapağı'} damacana gözünün önüne bindirme tak. Bardak gözü açık kalır, net ${cm(hu)} yüksektir.`, []);
+    K.steps[d - 1].hw = addDoors(K.parts, { x0: 0, w: W, z0: B + 2, h: zu - B - 4, n, step: d }).hw;
+    K.S('Yerleştir', 'Dolabı terazile ve üstten duvara bağla. Göze damla tepsisini, üstüne damacanayı koy. Hortumu iki delikten indir, ucunu şişenin dibine 1 cm kala bırak.', [[V.devr, 2], [V.dubel, 2]]);
+    K.w.push('Damacana çoğunlukla 27 cm çapında, 49 cm boyundadır. Kesimden önce kendi şişeni ve pompanın hortum boyunu ölç.');
+    K.w.push('Dolu şişeyi boynundan tutup çekme; dizlerini büküp gövdesinden kaldır. Dolabı güneş almayan, fırından ve petekten uzak yere koy.');
+    K.w.push('Pompanın hortumunu üreticinin söylediği sıklıkta temizle. Prizi ve uzatma kablosunu dolabın içine koyma.');
+    if (n < 2) K.w.push('Tek gözlü dolap dar ve yüksektir; duvara bağlamadan kullanma.');
+    return K.end();
+  },
+},
+{
+  id: 'dambil-rafi', name: 'Katlı Dambıl Rafı', cat: 'Raf & Depolama', level: 1, time: '4–5 saat', src: 'populer',
+  desc: 'Dambılların başları iki kalasa oturur, sapları aradaki boşlukta kalır; elini sokup rahat kavrarsın. Arka panel rafı yana yatmaktan korur.',
+  tools: [...TAH, 'Daire testere + kılavuz cetvel', '8 mm ahşap matkap ucu (uzun)', '13 mm anahtar'],
+  extras: [TK, 'Su bazlı vernik ya da ahşap yağı', 'Kaymaz lastik şerit (isteğe bağlı)'],
+  params: [pq('L', 'Raf boyu', 600, 1200, 10, 900), pq('n', 'Kat', 2, 3, 1, 2, 'adet'), pq('a', 'Kat aralığı', 320, 420, 10, 360), pq('g', 'Kalaslar arası boşluk', 90, 130, 5, 110)],
+  build(p) {
+    const { L, n, a, g } = p, K = kit(), k = 45, D = 360, W = L + 2 * k, h0 = 200, zs = Array.from({ length: n }, (_, i) => h0 + i * a), H = zs[n - 1] + k + 80, kac = Math.floor(L / 180);
+    K.S('Yan çerçeveler', `Ayakları ${cm(D)} derinliğe göre yere yatır. Taşıyıcıları iç yüze koy; üst kenarları yerden ${zs.map(z => cm(z)).join(', ')} yukarıda olsun. Her birleşime tutkal sür, çapraz iki delik açıp cıvatayla sık. İkinci çerçeve birincinin aynadaki eşi olmalı.`, [['Cıvata M8×110 + somun + 2 pul', 8 * n]], { tip: 'İki çerçeveyi üst üste koyup işaretle; taşıyıcılar aynı hizada olmazsa raf sallanır.' });
+    [0, W - k].forEach(x => {
+      const o = x ? 150 : -150; [0, D - 95].forEach(y => K.P('Ayak', K95, x, y, 0, k, 95, H, [o, 0, 0]));
+      zs.forEach(z => K.P('Taşıyıcı', K95, x ? x - k : k, 0, z - 95, k, D, 95, [o * 0.5, 0, 0]));
+    });
+    K.S('Raf kalasları', `Kalasları yatık, iki çerçevenin arasında taşıyıcıların üstüne koy. Aralarında ${cm(g)} boşluk bırak, ortala. Her uca iki uzun vidayı üstten at; başlarını göm.`, [['Ahşap vidası 6×100', 8 * n]], { tip: 'Vidalamadan önce en küçük ve en büyük dambılı dene. Başlar kalasa oturmalı, sap boşta kalmalı.' });
+    zs.forEach(z => [D / 2 - g / 2 - 95, D / 2 + g / 2].forEach(y => K.P('Raf kalası', K95, k, y, z, L, 95, k, [0, 0, 130])));
+    K.S('Arka panel', 'Köşegenleri eşitle, paneli arka ayaklara 15 cm arayla vidala. Rafı bu panel dik tutar; ince arkalıkla değiştirme.', [[V.a440, 2 * Math.ceil((H - 100) / 150) + 2]], { yaw: 145 });
+    K.P('Arka panel', KON, 0, D, 100, W, 18, H - 100, [0, 200, 0]);
+    K.S('Ön dudaklar', 'Çıtaları ön ayakların yüzüne, kalasın üstünden 1,5 cm taşacak şekilde bağla. Dambıl öne kaymaz.', [[V.a440, 4 * n]]);
+    zs.forEach(z => K.P('Ön dudak', C45, 0, -20, z + 15, W, 20, 45, [0, -160, 0]));
+    K.S('Duvara bağla ve diz', 'Kenarları zımparala, vernikle. Rafı sert ve düz zemine koy, arka panelin üstünden duvara bağla. Ağırları en alta, hafifleri üste diz.', [[V.dubel, 2], [V.devr, 2]]);
+    K.w.push(`Bir kata yaklaşık ${kac} dambıl sığar. Kat başına en çok 80 kg yükle, yükü boya eşit dağıt.`);
+    K.w.push('Köşeli dambıl içindir. Yuvarlak başlı dambıl yana yuvarlanır; aralarına takoz vidala.');
+    K.w.push('Boyu 32 cm\'den uzun dambıl derinliğe sığmaz. Bırakırken atma, elinle oturt; çocukların ulaşacağı yere kurma.');
+    if (n > 2) K.w.push('Üç katlı raf duvara bağlanmadan kullanılmaz; ağırlık üstteyken öne devrilebilir.');
+    return K.end();
+  },
+},
+{
+  id: 'oyun-kolu-standi', name: 'Oyun Kolu ve Kulaklık Standı', cat: 'Çalışma Odası', level: 1, time: '2–3 saat', src: 'populer',
+  desc: 'Kulaklık yandaki kola asılır, oyun kolları gözlerde durur. Arkadaki delikten şarj kablosu geçer; masada az yer tutar.',
+  tools: [...TAH, '20 mm ahşap matkap ucu'], extras: [TK, 'Ahşap yağı ya da vernik', 'Yapışkanlı keçe'],
+  params: [pq('n', 'Oyun kolu gözü', 2, 3, 1, 2, 'adet'), pq('w', 'Göz genişliği', 170, 210, 5, 180), pq('D', 'Derinlik', 160, 220, 10, 190), pq('kb', 'Kulaklığın boyu', 180, 260, 5, 220)],
+  build(p) {
+    const { n, w, D, kb } = p, K = kit(), t = 20, x1 = 110, x2 = x1 + t + w, L = x2 + t, gz = 90, HK = t + n * (gz + t), za = kb + 10, HT = Math.max(za + 65, HK);
+    K.S('Askı kolu', `Yuvarlak çubuğu uzun yanın dış yüzüne, altı yerden ${cm(za)} yukarıda ve derinliğin ortasında bağla. Yanın içinden çubuğun ortasına tek uzun vida at, tutkalla. Ucuna pulu vidala; kulaklık kaymaz.`, [[V.a570, 1], [V.a440, 1]], { tip: 'Çubuğun ucuna 3,5 mm kılavuz delik aç, yoksa kayın yarılır. Çubuk dönmesin diye tutkal kuruyana kadar bekle.' });
+    K.P('Uzun yan', KAY, x1, 0, t, t, D, HT - t, [70, 0, 0], { note: 'Üst köşeleri yuvarlat' });
+    K.P('Askı kolu', 'kavela35', 30, D / 2 - 17.5, za, x1 - 30, 35, 35, [-60, 0, 0]);
+    K.P('Uç pulu', KAY, 10, D / 2 - 30, za - 12.5, t, 60, 60, [-110, 0, 0], { note: 'Köşeleri yuvarlat' });
+    K.S('Gözler', `Rafları uzun yanla kısa yanın arasına, ${cm(gz)} net aralıkla bağla. Hepsini ön kenara hizala; arkada panel için 2 cm boşluk kalır.`, [[V.a450, 4 * n]], { tip: `${cm(gz)} yüksekliğinde bir takoz kes, rafları onun üstüne oturtarak vidala.` });
+    K.P('Kısa yan', KAY, x2, 0, t, t, D, HK - t, [90, 0, 0], { note: 'Üst köşeleri yuvarlat' });
+    for (let i = 1; i <= n; i++) K.P('Raf', KAY, x1 + t, 0, i * (gz + t), w, D - t, t, [0, -140, 0]);
+    K.S('Arka panel', 'Her gözün ortasına 2 cm çapında kablo deliği aç. Paneli yanların arasına, arka kenara hizalı bağla.', [[V.a450, 6]], { yaw: 145 });
+    K.P('Arka panel', KAY, x1 + t, D - t, t, w, t, HK - t, [0, 140, 0], { note: `${n} adet Ø2 cm kablo deliği` });
+    K.S('Taban', 'Gövdeyi ters çevir, tabanı alttan vidala. Vida başlarını göm ki masayı çizmesin.', [[V.a450, 8]]);
+    K.P('Taban', KAY, 0, 0, 0, L, D, t, [0, 0, -90], { note: 'Köşeleri yuvarlat' });
+    K.S('Yağla', 'Bütün kenarları zımparala, iki kat yağla. Askı kolunun üstüne ve tabanın altına keçe yapıştır.', [[V.ayak, 4]]);
+    K.w.push('Oyun kolları 15–16 cm genişliktedir. Kılıflı ya da büyük kolu önce ölç, iki yanda 1 cm pay bırak.');
+    K.w.push('Kulaklığın boyunu, kafa bandının üstünden kulak yastığının altına kadar ölç.');
+    return K.end();
+  },
+},
+{
+  id: 'hasat-sepeti', name: 'Izgara Tabanlı Hasat Sepeti', cat: 'Bahçe & Balkon', level: 1, time: '2–3 saat', src: 'populer',
+  desc: 'Domatesi, biberi topladığın sepette hortumla yıkarsın; su ve toprak aralıklı tabandan akar. Yuvarlak sapı tek elle taşınır.',
+  tools: TAH, extras: ['Suya dayanıklı ahşap tutkalı (D4)', 'Gıdaya uygun ahşap yağı'],
+  params: [pq('L', 'Boy', 340, 560, 10, 460), pq('W', 'En', 220, 340, 10, 280), pq('r', 'Tahta sırası', 1, 2, 1, 2, 'sıra'), pq('H', 'Sap yüksekliği', 320, 420, 10, 370)],
+  build(p) {
+    const { L, W, r, H } = p, K = kit(), t = 20, z0 = t, f = spread(L, 45, 9), GV = 'Paslanmaz ahşap vidası 4×40', yo = W / 2 - 22.5;
+    K.S('Uçlar', `${r > 1 ? 'Her uçta iki kısa tahtayı üst üste koy, sap dikmesini' : 'Sap dikmesini kısa tahtanın'} dış yüzüne, tam ortaya bağla. ${r > 1 ? 'Dikme iki tahtayı da birbirine tutar. ' : ''}Vidaları tahtanın içinden at.`, [['Paslanmaz ahşap vidası 4×35', 4 * r]], { tip: 'Dikmelerin üst ucunu yuvarlat; eline ve bacağına batmasın.' });
+    [0, L - t].forEach(x => {
+      const o = x ? 130 : -130; for (let i = 0; i < r; i++) K.P('Kısa tahta', A95, x, t, z0 + i * 95, t, W - 2 * t, 95, [o, 0, 0]);
+      K.P('Sap dikmesi', C45, x ? L : -t, yo, z0, t, 45, H - z0, [o * 1.6, 0, 0], { note: 'Üst ucu yuvarlatılır' });
+    });
+    K.S('Uzun tahtalar', 'Uzun tahtaları uçların dışına getir, her köşede tahta başına iki vidayla bağla.', [[GV, 8 * r]]);
+    [0, W - t].forEach(y => { for (let i = 0; i < r; i++) K.P('Uzun tahta', A95, 0, y, z0 + i * 95, L, t, 95, [0, y ? 130 : -130, 0]); });
+    K.S('Izgara taban', `Sepeti ters çevir. ${f.n} çıtayı enine, ${cm(f.g)} aralıkla diz; her ucu uzun tahtaya bir vidayla bağla.`, [[GV, 2 * f.n]], { tip: 'Önce iki uçtaki çıtayı bağla, gerisini araya eşit dağıt.' });
+    f.at.forEach(x => K.P('Taban çıtası', C45, x, 0, 0, 45, W, t, [0, 0, -130]));
+    K.S('Sap', `Çubuğu dikmelerin arasına, üst uçtan ${cm(20)} aşağıya koy. İki uçtan birer uzun vida at, tutkalla.`, [['Paslanmaz ahşap vidası 5×70', 2]], { tip: 'Çubuğun ucuna kılavuz delik açmadan vida atma; kayın yarılır.' });
+    K.P('Sap', 'kavela35', 0, W / 2 - 17.5, H - 55, L, 35, 35, [0, 0, 150]);
+    K.S('Zımparala ve yağla', 'Bütün kenarları kır, içini 180 kum zımparala. Gıdaya uygun yağı iki kat sür, tam kurumadan sebze koyma.', []);
+    K.w.push('Emprenyeli (yeşil) ya da boyalı kereste kullanma; sebzeye değiyor.');
+    K.w.push('En çok 10 kg yükle. Yıkadıktan sonra ters çevirip gölgede kurut, ıslak bırakma.');
+    if (H - 55 - z0 - r * 95 < 60) K.w.push('Sapla tahtaların arası dar; elin sığsın diye sapı yükselt.');
+    return K.end();
+  },
+},
 );
