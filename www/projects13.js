@@ -321,4 +321,105 @@ PROJECTS.push(
     return K.end();
   },
 },
+{
+  id: 'hediye-paketi-dolabi', name: 'Hediye Paketi Dolabı', cat: 'Çalışma Odası', level: 2, time: '6–8 saat', src: 'populer',
+  desc: 'Ambalaj kağıdı ruloları dar gözlerde dik durur, ezilmez. Kurdele, hediye çantası ve kutular yandaki raflarda; üstü ayakta paket yapacak yüksekliktedir.',
+  tools: [...TLV, ...D_TOOLS, 'Çekiç', 'Su terazisi'],
+  extras: [TK, 'Kesim matı (üst tabla için)', 'Yapışkanlı kanca (makas ve bant için)'],
+  params: [pq('W', 'Genişlik', 800, 1200, 10, 900), pq('D', 'Derinlik', 350, 500, 10, 420), pq('H', 'Yükseklik', 850, 950, 10, 900), pq('n', 'Rulo gözü', 2, 4, 1, 3, 'adet'), pq('g', 'Rulo gözü genişliği', 60, 110, 5, 80), pq('r', 'Ayarlı raf', 1, 3, 1, 2, 'adet')],
+  build(p) {
+    const { W, D, H, n, g, r } = p, K = kit(), B = 60, z0 = B + T, ih = H - T - z0, xR = T + n * (g + T), rw = W - T - xR, kur = 180, a = (ih - kur - r * T) / r, adet = Math.floor(D / 55) * n;
+    const s = K.S('Gövde', `Alt tablayı ${cm(B)} yükseğe, üst tablayı en üste yanların arasına bağla. Bazayı 2 cm içeriden koy.`, [[V.s450, 16]]);
+    carcass(K.parts, { W, H, D, B, s });
+    K.S('Rulo bölmeleri', `${n} bölmeyi soldan başlayıp ${cm(g)} net aralıkla diz. Her birini alttan alt tabladan, üstten üst tabladan üçer vidayla bağla. Gözler içten ${cm(ih)} yüksektir; 70 cm'lik rulo dik girer.`, [[V.s450, 6 * n]], { tip: `${cm(g)} genişliğinde iki takoz kes, biri altta biri üstte dursun; bölmeler eğri kaçmaz.` });
+    for (let i = 1; i <= n; i++) K.P(i < n ? 'Rulo bölmesi' : 'Ara dikme', MDF, i * (g + T), 0, z0, T, D, ih, [0, -240, 0], { band: ih, note: i < n ? '' : 'Raf pimi delikleri açılır' });
+    K.S('Ayarlı raflar', `Sağ göze ${r} rafı pimlerle, net ${cm(a)} arayla diz. En üstte kurdele için ${cm(kur)} boşluk kalır.`, [[V.pim, 4 * r]]);
+    for (let i = 1; i <= r; i++) K.P('Ayarlı raf', MDF, xR + 1, 20, z0 + i * a + (i - 1) * T, rw - 2, D - 20, T, [0, -260, 0], { band: rw - 2 });
+    K.S('Arkalık', 'Köşegenleri eşitle, arkalığı çivile. Çiviyi bölmelerin arkasına da at.', [[V.civi, nails(2 * (W + H) + n * ih)]], { yaw: 145 });
+    K.P('Arkalık', ARK, 0, D, 0, W, 3, H, [0, 220, 0]);
+    const d = K.S('Kapaklar', 'Menteşe çanaklarını aç, iki kapağı bindirme tak. Makas, bant ve cetveli kapağın içine yapışkanlı kancayla asabilirsin.', []);
+    K.steps[d - 1].hw = addDoors(K.parts, { x0: 0, w: W, z0: B + 2, h: H - B - 4, n: 2, step: d }).hw;
+    K.S('Kurdele çubuğu ve yerleştirme', `Yaylı çubuğu ${cm(rw)} genişliğindeki sağ gözün üstüne, üst tabladan ${cm(70)} aşağıya sıkıştır; kurdele makaralarını önceden geçir. Dolabı terazile, arkadan duvara bağla.`, [['Yaylı perde çubuğu (ince)', 1], [V.devr, 2], [V.dubel, 2]], { tip: 'Ruloları lastikle değil, boyuna kesilmiş boş havlu kartonuyla sar; kağıtta iz kalmaz.' });
+    K.w.push(`Yaklaşık ${adet} rulo alır (5 cm çaplı ruloya göre). 100 cm'lik geniş rulo bu dolaba dik sığmaz.`);
+    K.w.push('Maket bıçağını doğrudan üst tablaya vurma, kesim matı kullan. Makası ve bıçağı çocuğun açamayacağı yerde tut.');
+    if (rw < 300) K.w.push(`Sağ göz ${cm(rw)}; hediye çantası zor sığar. Genişliği artır ya da rulo gözünü azalt.`);
+    if (rw > 800) K.w.push(`Raflar ${cm(rw)} uzun; üstüne yalnız kağıt ve kurdele gibi hafif eşya koy, yoksa sarkar.`);
+    return K.end();
+  },
+},
+{
+  id: 'katlanir-kurutmalik', name: 'Duvara Katlanır Çamaşır Kurutmalığı', cat: 'Banyo & Çamaşır', level: 2, time: '4–5 saat', src: 'populer',
+  desc: 'Açınca çubuklarına çamaşır asarsın, işin bitince yukarı kaldırıp duvara yaslarsın. Kapalıyken duvardan yalnız 11 cm çıkar. Çizim açık halini gösterir.',
+  tools: [...TAH, 'Su terazisi', 'Darbeli matkap'],
+  extras: ['Suya dayanıklı ahşap tutkalı (D4)', 'Su bazlı vernik ya da boya (ıslak yere uygun)'],
+  params: [pq('W', 'Genişlik', 600, 1000, 10, 800), pq('P', 'Açıkken çıkıntı', 350, 600, 10, 450)],
+  build(p) {
+    const { W, P } = p, K = kit(), k = 45, t = 20, iw = W - 2 * t, S = P - 2 * t, n = Math.floor((S - 70) / 105), g = (S - 35 * n) / (n + 1), Hp = k + P, zn = Math.ceil(P * 1.3 / 50) * 50, me = W > 800 ? 3 : 2, du = W > 800 ? 3 : 2, SM = 'Paslanmaz ahşap vidası ';
+    K.S('Askı çerçevesi', `${n} çubuğu ve iki kaydı aynı boyda, ${cm(iw)} kes. Kayıtları, sonra çubukları yan kolların arasına ${cm(g)} net aralıkla bağla. Yan kolun dışından her çubuk ucuna bir, her kayıt ucuna iki vida at, tutkalla. Köşegenleri eşitle, zımparala ve iki kat vernikle; ıslak çamaşır çıplak ahşapta leke yapar.`, [[SM + '5×70', 2 * n + 8]], { tip: 'Çubuk uçlarının ortasına 3,5 mm kılavuz delik aç, yoksa kayın yarılır.' });
+    [0, W - t].forEach(x => K.P('Yan kol', C45, x, 0, 0, t, P, k, [x ? 130 : -130, 0, 0]));
+    K.P('Ön / arka kayıt', C45, t, 0, 0, iw, t, k, [0, -130, 0]); K.P('Ön / arka kayıt', C45, t, P - t, 0, iw, t, k, [0, 90, 0]);
+    for (let i = 0; i < n; i++) K.P('Askı çubuğu', 'kavela35', t, t + g + i * (35 + g), 5, iw, 35, 35, [0, 0, 110]);
+    K.S('Duvar panosu', 'İki kuşağı panelin önüne, birini alt kenara birini üst kenara hizala. Tutkalla, panelin arkasından vidala. Panel duvarı ıslak çamaşırdan da korur.', [[SM + '4×50', 4 * Math.ceil(W / 200)]], { yaw: 145 });
+    K.P('Arka panel', KON, 0, P + k, 0, W, 18, Hp, [0, 180, 0]);
+    K.P('Menteşe kuşağı', L45, 0, P, 0, W, k, k, [0, 110, 0]); K.P('Üst kuşak', L45, 0, P, Hp - k, W, k, k, [0, 110, 0]);
+    K.S('Menteşeler', `Çerçeveyi alt kuşağın önüne koy, üst yüzleri aynı hizada olsun. ${me} menteşeyi üstten, birleşim çizgisine tak. Çerçeve yukarı katlanmalı, açıkken arka kaydı kuşağa dayanmalı.`, [['Paslanmaz yaprak menteşe 60 mm', me]], { tip: 'Menteşeyi alta takarsan çerçeve aşağı katlanır ve yükü taşımaz; yönünü vidalamadan dene.' });
+    K.S('Zincir ve mandal', `Halkalı vidaları üst kuşağın alt yüzüne, iki uca ve yan kolların üst kenarına, menteşeden ${cm(Math.round(P * 0.08) * 10)} öne tak. Kapalıyken çerçevenin arkasında kalır, kapanmayı engellemezler. Zincirleri çerçeve tam yatayken gergin olacak boyda kes, ikisi eşit olsun. Kaldırınca tutması için üst kuşağa kancalı mandal tak.`, [['Halkalı vida 5×40 (kapalı göz)', 4], [`Galvaniz zincir 3 mm, ${fmt(zn)} cm`, 2], ['Zincir kilidi (karabina) küçük', 4], ['Kancalı mandal', 1]]);
+    K.S('Duvara as', `Panoyu terazile; alt ve üst kuşaktan ${du > 2 ? 'üçer' : 'ikişer'} vidayla duvara bağla. Çubuklar yerden 160–170 cm yukarıda olursa uzun parçalar yere değmez.`, [['Dübel Ø10 + vida 8×120', 2 * du]], { tip: 'Delmeden önce duvarda su borusu ve elektrik hattı olmadığını kontrol et; banyoda bu sık unutulur.' });
+    K.w.push(`Toplam askı boyu ${fmt(Math.round(n * iw / 100) * 100)} cm. En çok 10 kg ıslak çamaşır as, yükü iki yana eşit dağıt. Üstüne yaslanma, çocuk asılmasın.`);
+    K.w.push('Alçıpan duvara sıradan dübelle asılmaz; arkadaki profile ya da takviyeye vidala.');
+    K.w.push('Soba, elektrikli ısıtıcı ya da ocak üstüne kurma; düşen çamaşır yangın çıkarır. Kapatırken parmağını menteşe tarafında tutma.');
+    return K.end();
+  },
+},
+{
+  id: 'gitar-standi', name: 'Çoklu Gitar Standı', cat: 'Salon', level: 1, time: '4 saat', src: 'populer',
+  desc: 'Gitarlar yan yana, az yer tutarak durur. Gövde iki çıtaya oturur, arkadaki çıta alçak olduğu için gitar geriye yaslanır; sapı ayraçların arasında kalır.',
+  tools: [...TAH, '8 mm ahşap matkap ucu (uzun)', '13 mm anahtar', 'Maket bıçağı'],
+  extras: [TK, 'Ahşap yağı ya da vernik', 'Kalın keçe ya da deri şerit (5 cm en)', 'Kumaş yapıştırıcısı'],
+  params: [pq('n', 'Gitar sayısı', 2, 5, 1, 3, 'adet'), pq('a', 'Gitar aralığı', 140, 200, 5, 160), pq('H', 'Sap kuşağı yüksekliği', 680, 780, 10, 720)],
+  build(p) {
+    const { n, a, H } = p, K = kit(), k = 45, D = 480, c = n * a, W = c + 4 * k, yr = Math.round(240 + (H - 82) * 25 / 220 + 26), ys = 60, x0 = 2 * k;
+    K.S('Yan çerçeveler', `Dikmeyi ayağın dış yüzüne, ön kenarı ayağın önünden ${cm(yr)} geride ve tam dik bağla. Tutkal sür, çapraz iki delik açıp cıvatayla sık. İkincisi birincinin aynadaki eşi olmalı.`, [['Cıvata M8×110 + somun + 2 pul', 4]], { tip: 'İki çerçeveyi sırt sırta koy; dikmeler örtüşmüyorsa stand dönük durur.' });
+    [0, 1].forEach(i => { const o = i ? 150 : -150; K.P('Dikme', K95, i ? W - k : 0, yr, 0, k, 95, H, [o * 1.5, 0, 0]); K.P('Ayak', K95, i ? W - 2 * k : k, 0, 0, k, D, 95, [o, 0, 0], { note: 'Ön üst köşesi yuvarlatılır' }); });
+    K.S('Arka bağ', 'Arka bağı ayakların arka ucuna, aralarına koy. Her uca ayağın dışından iki uzun vida at; standı yana yatmaktan bu parça korur.', [['Ahşap vidası 6×100', 4]]);
+    K.P('Arka bağ', K95, x0, D - k, 0, c, k, 95, [0, 140, 0]);
+    K.S('Oturma çıtaları', `Ön çıtanın üstü yerden ${cm(95)}, arka çıtanın üstü ${cm(70)} yukarıda olsun. Ortaları ayağın önünden ${cm(130)} ve ${cm(350)} geride. 2,5 cm fark gitarı geriye yatırır, değiştirme.`, [['Ahşap vidası 6×100', 4]], { tip: 'Çıta tek vidayla bağlıdır; dönmesin diye uçlarını iyi tutkalla.' });
+    K.P('Oturma çıtası', L45, x0, 130 - 22.5, 50, c, k, k, [0, -120, 60]); K.P('Oturma çıtası', L45, x0, 350 - 22.5, 25, c, k, k, [0, 0, 110]);
+    K.S('Sap kuşağı', 'Kuşağı dikmelerin arasına, üstü ve ön yüzü aynı hizada bağla. Her uca iki vida at.', [['Ahşap vidası 6×100', 4]]);
+    K.P('Sap kuşağı', K95, k, yr, H - 95, W - 2 * k, k, 95, [0, 0, 110]);
+    K.S('Ayraçlar', `Ayraçları kuşağın üstüne, öne 9 cm taşacak şekilde vidala. Aralarında ${cm(ys)} boşluk kalır, gitarın sapı önden buraya girer. Ön köşeleri yuvarlat.`, [[V.a440, 2 * (n + 1)]]);
+    const e = a / 2 - ys / 2 + k, AY = (ad, x, w) => K.P(ad, KAY, x, yr - 90, H, w, 135, 20, [0, 0, 120], { note: 'Ön köşeler yuvarlatılır' });
+    AY('Uç ayraç', k, e); for (let i = 1; i < n; i++) AY('Ara ayraç', x0 + i * a - (a - ys) / 2, a - ys); AY('Uç ayraç', W - k - e, e);
+    K.S('Yağla ve kapla', 'Yağ ya da vernik iyice kurusun, sonra oturma çıtalarının üstünü, kuşağın önünü ve ayraçların iç kenarlarını keçe ya da deriyle kapla. Vida başı açıkta kalmasın.', [[V.ayak, 4]]);
+    K.w.push('Akustik gitar gövdesi yaklaşık 41 cm geniş, 10–12,5 cm kalındır; boyu 103 cm kadardır. Kendi gitarını ölç, aralığı gövdeden en az 3 cm fazla seç.');
+    K.w.push('Eski ya da selülozik (nitro) cilalı gitara lastik ve sünger değdirme, cilayı bozabilir. Keçe ya da deri kullan.');
+    K.w.push('Standı petek yanına ve güneş altına koyma. Küçük çocuk ya da iri köpek varsa arkadan duvara bağla.');
+    return K.end();
+  },
+},
+{
+  id: 'masa-duzenleyici', name: 'Evrak Gözlü Masa Düzenleyici', cat: 'Çalışma Odası', level: 1, time: '3 saat', src: 'populer',
+  desc: 'A4 kağıtlar katlı gözlerde, kalemler yandaki kutuda durur. Kalemliğin altında not kağıdı ve zımba için küçük bir göz kalır.',
+  tools: TAH, extras: [TK, 'Ahşap yağı ya da vernik', 'Yapışkanlı keçe'],
+  params: [pq('n', 'Evrak gözü', 2, 4, 1, 3, 'adet'), pq('c', 'Evrak gözü iç genişliği', 310, 350, 5, 320), pq('g', 'Göz yüksekliği', 50, 80, 5, 60), pq('kg', 'Kalemlik iç genişliği', 90, 150, 5, 110), pq('D', 'Derinlik', 240, 300, 10, 250)],
+  build(p) {
+    const { n, c, g, kg, D } = p, K = kit(), t = 20, H = t + n * (g + t), xa = t + c, xr = xa + t, W = xr + kg + t, zk = H - 80 - t, ky = (D - 3 * t) / 2;
+    K.S('Evrak gözleri', `${n} rafı sol yanla ara dikmenin arasına, net ${cm(g)} aralıkla bağla. Rafları ön kenara hizala; arkada panel için 2 cm boşluk kalır.`, [[V.a450, 4 * n]], { tip: `${cm(g)} yüksekliğinde iki takoz kes, rafları üstüne oturtup vidala.` });
+    K.P('Sol yan', KAY, 0, 0, t, t, D, H - t, [-130, 0, 0]); K.P('Ara dikme', KAY, xa, 0, t, t, D, H - t, [60, 0, 0]);
+    for (let i = 1; i <= n; i++) K.P('Evrak rafı', KAY, t, 0, i * (g + t), c, D - t, t, [0, -130, 0]);
+    K.S('Evrak arkası', 'Arka paneli iki yanın arasına, arka kenara hizalı bağla. Kağıt arkadan kaymaz, gövde de gönyede kalır.', [[V.a450, 4]], { yaw: 145 });
+    K.P('Evrak arkası', KAY, t, D - t, t, c, t, H - t, [0, 130, 0]);
+    K.S('Kalemlik', `Kalemlik tabanını, ön yüzü, orta bölmeyi ve arkayı sağ yana dıştan vidala. Sonra bu parçayı ara dikmeye tutkalla, kuruyana kadar işkencede tut. Kalem gözleri ${fmt(kg)} × ${cm(ky)} olur.`, [[V.a450, 8]], { tip: 'Kayın serttir; 3 mm kılavuz delik açmadan vida atma.' });
+    K.P('Sağ yan', KAY, W - t, 0, t, t, D, H - t, [170, 0, 0]);
+    K.P('Kalemlik tabanı', KAY, xr, 0, zk, kg, D - t, t, [110, 0, 0]);
+    K.P('Kalemlik ön / orta', KAY, xr, 0, zk + t, kg, t, 80, [110, -60, 0]); K.P('Kalemlik ön / orta', KAY, xr, t + ky, zk + t, kg, t, 80, [110, 0, 60]);
+    K.P('Kalemlik arkası', KAY, xr, D - t, t, kg, t, H - t, [110, 60, 0]);
+    K.S('Taban', 'Gövdeyi ters çevir, tabanı alttan bütün dik parçalara vidala. Vida başlarını göm.', [[V.a450, 10]]);
+    K.P('Taban', KAY, 0, 0, 0, W, D, t, [0, 0, -100]);
+    K.S('Yağla', 'Kenarları ve köşeleri zımparala, iki kat yağla. Altına keçe yapıştır.', [[V.ayak, 4]]);
+    K.w.push('A4 kağıt 21 × 29,7 cm\'dir ve gözlere yan girer. Askılı dosya ya da klasör sığmaz.');
+    K.w.push(`Kalemliğin altındaki göz ${cm(zk - t)} yüksektir.`);
+    return K.end();
+  },
+},
 );

@@ -1,9 +1,9 @@
 {
-  "web": 21,
+  "web": 22,
   "minNative": 2,
   "apk": 3,
   "apkUrl": "https://github.com/dionysusogame-droid/kendinyap-guncelleme/raw/main/apk/KendinYap.apk",
-  "notes": "4 yeni proje: damacana dolabı, dambıl rafı, oyun kolu ve kulaklık standı, hasat sepeti",
+  "notes": "4 yeni proje: hediye paketi dolabı, katlanır çamaşır kurutmalığı, gitar standı, masa düzenleyici",
   "files": [
     "app.js",
     "engine.js",

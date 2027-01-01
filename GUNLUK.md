@@ -37,6 +37,7 @@ YouTube, Pinterest ve Play Store sayfaları doğrudan açılmayabilir; o zaman a
 - **2026-12-29 araştırmasından kalanlar:** duvara gömme ütü masası dolabı (katlanan destek ve menteşe hesabı net olmalı), geçmeli satranç tahtası (iki renk ahşap ister, çizici tek renk gösterir), dev denge kulesi, üst üste binen oyuncak kasası, yüzer başlıklı raf
 - **2026-12-30 araştırmasından kalanlar:** kedi tırmanma kulesi (devrilme hesabı net olmalı), tezgah üstü küçük ev aleti dolabı, sigorta kutusu gizleyen dolap
 - **2026-12-31 araştırmasından kalanlar:** mikrodalga köşesi dolabı (tezgah üstü mikrodalga kapalı göze konmaz; GE yanlarda ve üstte 7,5 cm, arkada 2,5 cm boşluk ister, kahve-kosesi ile de örtüşmesin), gardırop içi düzenleyici, telefon ve tablet şarj istasyonu, fırın kabı taşıyıcı, döner fotoğraf standı
+- **2027-01-01 araştırmasından kalanlar:** açılınca çalışma masası olan kapalı hobi/dikiş dolabı (tekerlekli iç arabalı), akordeon askı, pasta/börek taşıma kutusu, peçete ve çatal-kaşık kutusu, yatak altı hediye kağıdı arabası (yatak-alti-kutu ile örtüşmesin)
 - **Çizici elvermediği için bekleyen (eğri kesim ya da iki eksende eğik ayak):** sallanan bahçe koltuğu, üç ayaklı tabure ve lambader, balkabağı saksı, tavşan ve ördek figürü, oyuncak tren rayı, çam ağacı masa lambası
 - **Eklemeden önce kullanıcıya sorulacaklar (yük, düşme ya da yangın riski):** çalışma masalı yüksek yatak, basamaklı ranza, zincirli salıncak, salıncaklı oyun kulesi, iki katlı oyun evi, ağaç platformu, sauna, sera, büyük bahçe kulübesi, dış mutfak çatısı, çatılı bahçe barı
 
@@ -54,3 +55,4 @@ YouTube, Pinterest ve Play Store sayfaları doğrudan açılmayabilir; o zaman a
 - 2026-12-29 (7, günlük çalışma; This Old House, HGTV, Family Handyman, Woodshop Diaries, Saws on Skates tarandı): kedi-kumu-dolabi, hayvan-rampasi, kopek-evi-konsol, c-sehpa. Yeni dosya: `projects13.js`.
 - 2026-12-30 (günlük çalışma; Saws on Skates, This Old House, Ideal Home, Bosch DIY, Popular Science, Anika's DIY Life, Keep Them Spinning tarandı): supurge-dolabi, plak-dolabi, petek-ortusu, anahtar-dolabi. `projects13.js` içinde.
 - 2026-12-31 (günlük çalışma; Houseful of Handmade, Pine and Poplar, House Digest, Popular Science, Ana White, Woodsmith tarandı): damacana-dolabi, dambil-rafi, oyun-kolu-standi, hasat-sepeti. `projects13.js` içinde.
+- 2027-01-01 (günlük çalışma; Woodshop Diaries, Kreg, Bob Vila, Popular Science, Her Tool Belt, I Like To Make Stuff tarandı): hediye-paketi-dolabi, katlanir-kurutmalik, gitar-standi, masa-duzenleyici. `projects13.js` içinde.
